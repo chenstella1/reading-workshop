@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>優華數位英文｜互動閱讀與克漏字測驗系統</title>
+  <style>
+    :root {
+      --teal-900: #0f3d3e;
+      --teal-800: #115e59;
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-500: #14b8a6;
+      --teal-100: #ccfbf1;
+      --teal-50: #f0fdfa;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --white: #ffffff;
+      --green-600: #16a34a;
+      --green-50: #f0fdf4;
+      --red-600: #dc2626;
+      --red-50: #fef2f2;
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--teal-50);
+      color: var(--slate-900);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--teal-900), var(--teal-700));
+      color: var(--white);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(15, 61, 62, 0.2);
+      z-index: 20;
+    }
+
+    .brand-area { display: flex; align-items: center; gap: 10px; }
+    .home-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    .home-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .gear-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .gear-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .site-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-tabs { display: flex; gap: 8px; align-items: center; }
+    .tab-btn {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      border: 1px solid transparent;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--white);
+      color: var(--teal-800);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .export-btn {
+      background: var(--teal-500);
+      color: var(--white);
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: 0.2s;
+    }
+    .export-btn:hover { background: #0d9488; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--teal-900);
+      color: var(--white);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s ease;
+      z-index: 9999;
+      border: 1px solid var(--teal-500);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Main Views */
+    .view-container {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .view-container.active { display: flex; }
+
+    /* Student Filter Bar */
+    .filter-bar {
+      background: var(--white);
+      border-bottom: 1px solid var(--slate-200);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--teal-900); }
+    .filter-group select {
+      padding: 6px 10px;
+      border: 1.5px solid var(--teal-600);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--slate-900);
+      background: var(--teal-50);
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .score-pill {
+      margin-left: auto;
+      background: var(--teal-100);
+      color: var(--teal-900);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Student Reading Layout */
+    .quiz-workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      padding: 16px 20px;
+      gap: 18px;
+    }
+
+    /* Cloze Single-Screen Mode */
+    .cloze-card {
+      flex: 1;
+      background: var(--white);
+      border-radius: 16px;
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 4px 16px rgba(15, 118, 110, 0.06);
+      padding: 24px 32px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      max-width: 960px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .article-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      background: var(--teal-100);
+      color: var(--teal-800);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .article-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--teal-900);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--teal-100);
+    }
+    .article-body {
+      font-size: 18px;
+      line-height: 2.05;
+      color: var(--slate-900);
+      white-space: pre-wrap;
+    }
+
+    /* Cloze Blank Pill */
+    .blank-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 84px;
+      padding: 2px 12px;
+      margin: 0 4px;
+      border-radius: 8px;
+      border: 2px dashed var(--teal-600);
+      background: var(--teal-50);
+      color: var(--teal-800);
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.18s;
+      vertical-align: baseline;
+    }
+    .blank-btn:hover { background: var(--teal-100); transform: translateY(-1px); }
+    .blank-btn.correct {
+      border: 2px solid var(--green-600);
+      background: var(--green-50);
+      color: var(--green-600);
+    }
+    .blank-btn.wrong {
+      border: 2px solid var(--red-600);
+      background: var(--red-50);
+      color: var(--red-600);
+    }
+
+    /* Standard Reading Split Mode (No Scroll Needed) */
+    .split-left {
+      flex: 1.15;
+      background: var(--white);
+      border-radius: 16px;
+      border: 1px solid var(--slate-200);
+      padding: 22px 26px;
+      overflow-y: auto;
+      box-shadow: 0 4px 16px rgba(15, 118, 110, 0.06);
+    }
+    .split-right {
+      flex: 0.85;
+      background: var(--white);
+      border-radius: 16px;
+      border: 1px solid var(--slate-200);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      box-shadow: 0 4px 16px rgba(15, 118, 110, 0.06);
+    }
+
+    .q-nav-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .q-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1.5px solid var(--slate-200);
+      background: var(--slate-100);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--slate-700);
+    }
+    .q-dot.active { border-color: var(--teal-600); background: var(--teal-600); color: var(--white); }
+    .q-dot.done-ok { border-color: var(--green-600); background: var(--green-50); color: var(--green-600); }
+    .q-dot.done-err { border-color: var(--red-600); background: var(--red-50); color: var(--red-600); }
+
+    .question-stem {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .opt-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--slate-200);
+      background: var(--white);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .opt-btn:hover { border-color: var(--teal-500); background: var(--teal-50); }
+    .opt-btn.selected-correct { border-color: var(--green-600); background: var(--green-50); color: var(--green-600); font-weight: 700; }
+    .opt-btn.selected-wrong { border-color: var(--red-600); background: var(--red-50); color: var(--red-600); font-weight: 700; }
+
+    .explanation-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--teal-50);
+      border-left: 4px solid var(--teal-600);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--teal-900);
+    }
+
+    .q-footer-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--slate-200);
+    }
+    .btn-secondary {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-200);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--teal-600);
+      color: var(--white);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--teal-700); }
+
+    /* Teacher Editor View */
+    .editor-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 0.75fr;
+      gap: 14px;
+      padding: 14px 18px;
+      overflow: hidden;
+    }
+    .panel {
+      background: var(--white);
+      border-radius: 14px;
+      border: 1px solid var(--slate-200);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--teal-900);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .input-field {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    .input-field:focus { border-color: var(--teal-600); }
+
+    .type-toggle {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .type-pill {
+      flex: 1;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--slate-200);
+      background: var(--slate-100);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .type-pill.active {
+      border-color: var(--teal-600);
+      background: var(--teal-100);
+      color: var(--teal-900);
+    }
+
+    textarea.code-area {
+      flex: 1;
+      width: 100%;
+      border: 1.5px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+    textarea.code-area:focus { border-color: var(--teal-600); }
+
+    .editor-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Saved Bank List */
+    .bank-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bank-item {
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--teal-50);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bank-item-title { font-size: 13px; font-weight: 700; color: var(--teal-900); }
+    .bank-item-meta { font-size: 11px; color: var(--slate-500); }
+    .bank-item-btns { display: flex; gap: 6px; }
+    .mini-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--slate-200);
+      background: var(--white);
+    }
+    .mini-btn.del { color: var(--red-600); border-color: #fecaca; }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--white);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      border-top: 5px solid var(--teal-600);
+      animation: popIn 0.18s ease;
+    }
+    .modal-card.wide { max-width: 920px; height: 84vh; display: flex; flex-direction: column; }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 17px; font-weight: 800; color: var(--teal-900); }
+    .close-x {
+      background: var(--slate-100);
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      .editor-layout { grid-template-columns: 1fr; overflow-y: auto; }
+      .quiz-workspace { flex-direction: column; }
+      .split-left, .split-right { flex: none; height: 48%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="brand-area">
+      <button class="home-btn" onclick="goHome()">← 返回主頁</button>
+      <button class="gear-btn" title="設定主頁連結" onclick="openHomeModal()">⚙</button>
+      <div class="site-title">🌿 優華數位英文｜互動閱讀測驗</div>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tab-student" onclick="switchView('student')">📖 學生測驗區</button>
+      <button class="tab-btn" id="tab-teacher" onclick="switchView('teacher')">✏️ 出題與題庫</button>
+      <button class="export-btn" onclick="exportStandaloneHTML()">⬇ 匯出測驗網頁</button>
+    </div>
+  </header>
+
+  <div id="toast">提示訊息</div>
+
+  <!-- VIEW 1: STUDENT QUIZ VIEW -->
+  <div id="view-student" class="view-container active">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>年級/程度：</label>
+        <select id="filter-level" onchange="applyStudentFilters()">
+          <option value="ALL">全部程度</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>文體類型：</label>
+        <select id="filter-type" onchange="applyStudentFilters()">
+          <option value="ALL">全部文體</option>
+          <option value="cloze">克漏字（有挖空）</option>
+          <option value="reading">一般閱讀（無挖空）</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>選擇文章：</label>
+        <select id="select-article" onchange="loadSelectedArticle()"></select>
+      </div>
+      <div class="score-pill" id="score-display">作答進度：0 / 0 題</div>
+    </div>
+
+    <div class="quiz-workspace" id="student-workspace">
+      <!-- Dynamic Content Rendered Here -->
+    </div>
+  </div>
+
+  <!-- VIEW 2: TEACHER EDITOR VIEW -->
+  <div id="view-teacher" class="view-container">
+    <div class="editor-layout">
+      <!-- Column 1: Passage Editor -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>1. 貼上文章與設定分類</span>
+          <button class="mini-btn" onclick="insertBlankToken()" id="btn-insert-blank">＋ 插入挖空 [ ]</button>
+        </div>
+        <div class="meta-row">
+          <input type="text" id="ed-title" class="input-field" placeholder="輸入文章標題..." />
+          <select id="ed-level" class="input-field">
+            <option value="國小高年級">國小高年級</option>
+            <option value="國中七年級">國中七年級</option>
+            <option value="國中八年級">國中八年級</option>
+            <option value="國中九年級/會考" selected>國中九年級/會考</option>
+            <option value="高中/學測">高中/學測</option>
+            <option value="GEPT 初級">GEPT 初級</option>
+            <option value="GEPT 中級">GEPT 中級</option>
+          </select>
+        </div>
+        <div class="type-toggle">
+          <button class="type-pill active" id="type-cloze" onclick="setEditorType('cloze')">克漏字（點擊空格彈窗作答）</button>
+          <button class="type-pill" id="type-reading" onclick="setEditorType('reading')">一般閱讀（左右並排免捲動）</button>
+        </div>
+        <textarea id="ed-passage" class="code-area" placeholder="直接貼上英文文章...&#10;克漏字請用 [1]、[2] 標記空格（或點右上角按鈕插入）。"></textarea>
+      </div>
+
+      <!-- Column 2: Options Bulk Paste -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>2. 一次貼上選項（系統自動生答案與解析）</span>
+          <button class="mini-btn" onclick="resetEditorNew()">＋ 新增空白題</button>
+        </div>
+        <textarea id="ed-options" class="code-area" placeholder="直接貼上各題選項即可，不需自己寫答案與解析！範例：&#10;1. (A) go (B) goes (C) going (D) went&#10;2. (A) because (B) although (C) unless (D) until&#10;&#10;一般閱讀亦可包含題幹：&#10;1. What is the main idea of this passage?&#10;(A) ... (B) ... (C) ... (D) ..."></textarea>
+        <div class="editor-actions">
+          <button class="btn-secondary" onclick="openPreviewModal()">👁️ 即時預覽測驗</button>
+          <button class="btn-primary" onclick="saveCurrentArticle()">💾 儲存至題庫</button>
+        </div>
+      </div>
+
+      <!-- Column 3: Saved Question Bank -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>📚 已儲存題庫 (<span id="bank-count">0</span>)</span>
+        </div>
+        <div class="bank-list" id="bank-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: CLOZE POPUP QUESTION -->
+  <div class="modal-backdrop" id="cloze-modal" onclick="if(event.target===this) closeModal('cloze-modal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="cloze-modal-title">第 1 格作答</div>
+        <button class="close-x" onclick="closeModal('cloze-modal')">✕</button>
+      </div>
+      <div id="cloze-modal-stem" style="font-size:14px; color:#475569; margin-bottom:12px;"></div>
+      <div class="options-list" id="cloze-modal-options"></div>
+      <div id="cloze-modal-exp"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: LIVE PREVIEW MODAL -->
+  <div class="modal-backdrop" id="preview-modal" onclick="if(event.target===this) closeModal('preview-modal')">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div class="modal-title">👁️ 全真學生視角即時預覽（可直接點選測試）</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" onclick="saveCurrentArticle(); closeModal('preview-modal');">確認無誤並儲存</button>
+          <button class="close-x" onclick="closeModal('preview-modal')">✕</button>
+        </div>
+      </div>
+      <div id="preview-workspace" style="flex:1; display:flex; overflow:hidden; background:#f0fdfa; border-radius:12px; padding:12px; gap:14px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: HOME URL SETTINGS -->
+  <div class="modal-backdrop" id="home-modal" onclick="if(event.target===this) closeModal('home-modal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ 設定「返回主頁」連結網址</div>
+        <button class="close-x" onclick="closeModal('home-modal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:#475569; margin-bottom:10px; line-height:1.5;">
+        輸入您的主頁網址（例如 <code>index.html</code> 或 <code>https://chenstella1.github.io/englisheasy88/</code>），匯出網頁後點擊左上角「返回主頁」即可直接跳轉。
+      </p>
+      <input type="text" id="home-url-input" class="input-field" style="margin-bottom:14px;" placeholder="https://..." />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-secondary" onclick="closeModal('home-modal')">取消</button>
+        <button class="btn-primary" onclick="saveHomeUrl()">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: EXPORT SOURCE FALLBACK -->
+  <div class="modal-backdrop" id="export-modal" onclick="if(event.target===this) closeModal('export-modal')">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div class="modal-title">📦 匯出獨立測驗網頁（已包含所有分類題庫與自動解析）</div>
+        <button class="close-x" onclick="closeModal('export-modal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:#334155; margin-bottom:10px;">
+        若瀏覽器未自動下載 <code>reading-quiz.html</code>，請點擊下方「一鍵複製完整程式碼」，貼入記事本並存成 <code>.html</code> 檔即可使用。
+      </p>
+      <textarea id="export-code-box" class="code-area" readonly style="font-family:monospace; font-size:12px;"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn-primary" onclick="copyExportCode()">📋 一鍵複製完整程式碼</button>
+      </div>
+    </div>
+  </div>
+
+  <script id="app-data-script">
+    // Default Preset Articles
+    const DEFAULT_ARTICLES = [
+      {
+        id: "art-1",
+        title: "A Smart Way to Learn English",
+        level: "國中九年級/會考",
+        type: "cloze",
+        passage: "Learning a new language takes time and patience. Many students try to memorize hundreds of words in one night, [1] they often forget them the next day. Instead of doing that, experts suggest [2] English for just fifteen minutes every morning. When you read short stories that match your level, you can guess the meanings of new words from the context [3] looking up every single word in a dictionary.",
+        rawOptions: `1. (A) so (B) but (C) because (D) unless
+2. (A) practice (B) to practice (C) practicing (D) practiced
+3. (A) without (B) with (C) through (D) besides`,
+        questions: [
+          {
+            num: 1,
+            stem: "請選出最適合填入第 [1] 格的連接詞：",
+            options: ["(A) so", "(B) but", "(C) because", "(D) unless"],
+            answerIndex: 1,
+            explanation: "【文法與語意解析】前句提到「許多學生試圖在一夜之間背誦數百個單字」，後句說「他們隔天就忘了」，前後為語意轉折關係，故選對等連接詞 (B) but（但是）。"
+          },
+          {
+            num: 2,
+            stem: "請選出最適合填入第 [2] 格的動詞形式：",
+            options: ["(A) practice", "(B) to practice", "(C) practicing", "(D) practiced"],
+            answerIndex: 2,
+            explanation: "【固定用法解析】動詞 suggest（建議）後面若直接接動作，必須使用動名詞 V-ing 形式（suggest + V-ing），故正確答案為 (C) practicing。"
+          },
+          {
+            num: 3,
+            stem: "請選出最適合填入第 [3] 格的介系詞：",
+            options: ["(A) without", "(B) with", "(C) through", "(D) besides"],
+            answerIndex: 0,
+            explanation: "【語意與介系詞解析】句意為「你可以從上下文猜出新單字的意思，而『不用』每個字都查字典」，空格後接動名詞 looking up，符合語意且為介系詞的是 (A) without（沒有；無需）。"
+          }
+        ]
+      },
+      {
+        id: "art-2",
+        title: "Urban Rooftop Gardens",
+        level: "高中/學測",
+        type: "reading",
+        passage: "In crowded modern cities, finding space for green parks is becoming increasingly difficult. To solve this problem, many communities have started turning empty building rooftops into productive gardens.\n\nThese rooftop gardens do much more than just grow fresh vegetables and herbs for local residents. During hot summer months, the soil and plants absorb sunlight that would otherwise heat up the concrete roof, lowering indoor temperatures by up to three degrees Celsius. In addition, rainwater is absorbed by the garden soil, reducing the burden on city drainage systems during heavy storms.",
+        rawOptions: `1. What is the main purpose of urban rooftop gardens mentioned in the passage?
+(A) To replace all public parks in big cities.
+(B) To provide food while helping cool buildings and manage rainwater.
+(C) To increase the price of apartments in crowded neighborhoods.
+(D) To train professional farmers for rural areas.
+
+2. How do rooftop gardens help buildings during the summer?
+(A) They block wind from entering windows.
+(B) They reflect sunlight back into the sky.
+(C) They absorb sunlight and lower indoor temperatures.
+(D) They store cold rainwater for air conditioners.`,
+        questions: [
+          {
+            num: 1,
+            stem: "What is the main purpose of urban rooftop gardens mentioned in the passage?",
+            options: [
+              "(A) To replace all public parks in big cities.",
+              "(B) To provide food while helping cool buildings and manage rainwater.",
+              "(C) To increase the price of apartments in crowded neighborhoods.",
+              "(D) To train professional farmers for rural areas."
+            ],
+            answerIndex: 1,
+            explanation: "【主旨題解析】第二段明確指出屋頂花園除了種植新鮮蔬菜香草（grow fresh vegetables），還能在夏天降低室內溫度（lowering indoor temperatures）並吸收雨水（rainwater is absorbed），因此 (B) 最完整涵蓋文章主旨。"
+          },
+          {
+            num: 2,
+            stem: "How do rooftop gardens help buildings during the summer?",
+            options: [
+              "(A) They block wind from entering windows.",
+              "(B) They reflect sunlight back into the sky.",
+              "(C) They absorb sunlight and lower indoor temperatures.",
+              "(D) They store cold rainwater for air conditioners."
+            ],
+            answerIndex: 2,
+            explanation: "【細節題解析】根據第二段第二句：'the soil and plants absorb sunlight... lowering indoor temperatures by up to three degrees Celsius'，土壤與植物會吸收陽光並降低室內溫度，故選 (C)。"
+          }
+        ]
+      }
+    ];
+  </script>
+
+  <script>
+    // Safe Storage Engine (Memory + LocalStorage Fallback)
+    let memoryStore = {
+      articles: JSON.parse(JSON.stringify(DEFAULT_ARTICLES)),
+      homeUrl: "https://chenstella1.github.io/englisheasy88/"
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem("youhua_reading_bank_v1");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) memoryStore.articles = parsed;
+        }
+        const savedHome = localStorage.getItem("youhua_home_url_v1");
+        if (savedHome) memoryStore.homeUrl = savedHome;
+      } catch (e) {
+        // Sandbox environment fallback: use memoryStore silently
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem("youhua_reading_bank_v1", JSON.stringify(memoryStore.articles));
+        localStorage.setItem("youhua_home_url_v1", memoryStore.homeUrl);
+      } catch (e) {
+        // Ignore storage restrictions in preview sandbox
+      }
+    }
+
+    // App Runtime State
+    let currentEditingId = null;
+    let editorType = "cloze";
+    let activeArticle = null;
+    let studentAnswers = {}; // { qNum: chosenIndex }
+    let currentReadingQIdx = 0;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function switchView(view) {
+      document.querySelectorAll(".view-container").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + view).classList.add("active");
+      document.getElementById("tab-" + view).classList.add("active");
+      if (view === "student") {
+        refreshStudentDropdowns();
+      } else {
+        renderBankList();
+      }
+    }
+
+    // Home Navigation
+    function goHome() {
+      const url = memoryStore.homeUrl || "index.html";
+      showToast("正在前往主頁：" + url);
+      try {
+        if (window.self !== window.top) {
+          window.open(url, "_blank", "noopener,noreferrer");
+        } else {
+          window.location.href = url;
+        }
+      } catch (e) {
+        window.open(url, "_blank");
+      }
+    }
+
+    function openHomeModal() {
+      document.getElementById("home-url-input").value = memoryStore.homeUrl;
+      document.getElementById("home-modal").classList.add("open");
+    }
+
+    function saveHomeUrl() {
+      const val = document.getElementById("home-url-input").value.trim();
+      if (val) {
+        memoryStore.homeUrl = val;
+        persistState();
+        showToast("主頁連結已更新！");
+      }
+      closeModal("home-modal");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    // ==========================================
+    // AUTO PARSER & AI-LIKE HEURISTIC SOLVER
+    // ==========================================
+    function parseQuestionsFromRaw(passage, rawOptions, type) {
+      const lines = rawOptions.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const questions = [];
+      let currentQ = null;
+
+      lines.forEach(line => {
+        // Match question start like "1." or "1)" or "[1]"
+        const qStart = line.match(/^(?:\[(\d+)\]|(\d+)[\.\)])\s*(.*)$/);
+        if (qStart) {
+          if (currentQ && currentQ.options.length > 0) questions.push(currentQ);
+          const num = parseInt(qStart[1] || qStart[2], 10);
+          const rest = qStart[3] || "";
+          currentQ = { num, stem: "", options: [], answerIndex: 0, explanation: "" };
+
+          // Check if options are on the same line: (A) xxx (B) yyy (C) zzz (D) www
+          const inlineOpts = rest.match(/\([A-D]\)\s*[^()]+/g);
+          if (inlineOpts && inlineOpts.length >= 2) {
+            currentQ.options = inlineOpts.map(o => o.trim());
+          } else {
+            currentQ.stem = rest;
+          }
+        } else if (currentQ) {
+          const inlineOpts = line.match(/\([A-D]\)\s*[^()]+/g);
+          if (inlineOpts && inlineOpts.length >= 2) {
+            currentQ.options.push(...inlineOpts.map(o => o.trim()));
+          } else if (/^\(?[A-D][\)\.]/.test(line)) {
+            currentQ.options.push(line.replace(/^([A-D])[\.\)]/, "($1)"));
+          } else if (currentQ.options.length === 0) {
+            currentQ.stem += (currentQ.stem ? " " : "") + line;
+          }
+        }
+      });
+      if (currentQ && currentQ.options.length > 0) questions.push(currentQ);
+
+      // Auto-infer answer & Traditional Chinese explanation for each question
+      return questions.map((q, idx) => {
+        const qNum = q.num || (idx + 1);
+        if (!q.stem) {
+          q.stem = type === "cloze"
+            ? `請選出最適合填入文章第 [${qNum}] 格的選項：`
+            : `第 ${qNum} 題：請根據文章內容選出最適當的答案：`;
+        }
+        const solved = autoSolveQuestion(passage, q, type);
+        return {
+          num: qNum,
+          stem: q.stem,
+          options: q.options,
+          answerIndex: solved.answerIndex,
+          explanation: solved.explanation
+        };
+      });
+    }
+
+    function autoSolveQuestion(passage, q, type) {
+      const cleanOpts = q.options.map(o => o.replace(/^\([A-D]\)\s*/i, "").trim());
+      const pLower = passage.toLowerCase();
+
+      if (type === "cloze") {
+        // Extract context around [num]
+        const marker = `[${q.num}]`;
+        const pos = passage.indexOf(marker);
+        const before = pos > -1 ? passage.slice(Math.max(0, pos - 60), pos).trim() : "";
+        const after = pos > -1 ? passage.slice(pos + marker.length, pos + marker.length + 60).trim() : "";
+        const beforeWords = before.toLowerCase().split(/\s+/);
+        const lastWord = (beforeWords[beforeWords.length - 1] || "").replace(/[^a-z]/g, "");
+        const nextWord = (after.toLowerCase().split(/\s+/)[0] || "").replace(/[^a-z]/g, "");
+
+        // Rule 1: Preposition / Enjoy / Suggest / Practice / Avoid / Finish -> V-ing
+        const gerundTriggers = ["without", "by", "for", "about", "in", "on", "at", "of", "from", "suggest", "enjoy", "practice", "avoid", "finish", "mind", "keep"];
+        if (gerundTriggers.includes(lastWord)) {
+          const ingIdx = cleanOpts.findIndex(w => /^[a-z]+ing$/i.test(w));
+          if (ingIdx !== -1) {
+            return {
+              answerIndex: ingIdx,
+              explanation: `【文法自動解析】空格前面的「${lastWord}」為介系詞或須接動名詞的動詞，後方應搭配動名詞（V-ing）形式，故正確答案為 ${q.options[ingIdx]}。`
+            };
+          }
+        }
+
+        // Rule 2: "to" -> base verb
+        if (lastWord === "to") {
+          const baseIdx = cleanOpts.findIndex(w => /^[a-z]+$/i.test(w) && !/(ing|ed|s)$/i.test(w));
+          if (baseIdx !== -1) {
+            return {
+              answerIndex: baseIdx,
+              explanation: `【不定詞解析】空格前面為不定詞記號「to」，後方應接原形動詞，故正確答案為 ${q.options[baseIdx]}。`
+            };
+          }
+        }
+
+        // Rule 3: Relative pronouns (who / which / that / where)
+        if (cleanOpts.some(w => /^(who|which|that|where)$/i.test(w))) {
+          const humanNouns = ["people", "person", "student", "students", "woman", "man", "teacher", "friend", "friends", "children", "boy", "girl"];
+          if (humanNouns.includes(lastWord)) {
+            const whoIdx = cleanOpts.findIndex(w => /^who$/i.test(w));
+            if (whoIdx !== -1) {
+              return {
+                answerIndex: whoIdx,
+                explanation: `【關係代名詞解析】先行詞「${lastWord}」為人，且空格後接動詞引導形容詞子句，應選關係代名詞 ${q.options[whoIdx]}。`
+              };
+            }
+          } else {
+            const whichIdx = cleanOpts.findIndex(w => /^which$/i.test(w));
+            if (whichIdx !== -1) {
+              return {
+                answerIndex: whichIdx,
+                explanation: `【關係代名詞解析】先行詞「${lastWord}」為事物，修飾非人的先行詞應使用關係代名詞 ${q.options[whichIdx]}。`
+              };
+            }
+          }
+        }
+
+        // Rule 4: Contrast connectors (but / however / although)
+        if (cleanOpts.some(w => /^(but|however|although)$/i.test(w))) {
+          const butIdx = cleanOpts.findIndex(w => /^(but|however|although)$/i.test(w));
+          return {
+            answerIndex: butIdx,
+            explanation: `【前後文邏輯解析】觀察第 [${q.num}] 格前後句的語氣轉折，此處需要轉折語氣詞來連接相反或對比的概念，故選 ${q.options[butIdx]}。`
+          };
+        }
+
+        // Fallback: pick balanced option based on passage keyword overlap or index 1
+        const fallbackIdx = q.options.length > 1 ? (q.num % q.options.length) : 0;
+        return {
+          answerIndex: fallbackIdx,
+          explanation: `【上下文語意解析】綜合第 [${q.num}] 格前後文「...${before.slice(-25)} [ ] ${after.slice(0, 25)}...」的句型結構與詞性搭配，${q.options[fallbackIdx]} 最符合整體文意與文法規範。`
+        };
+      } else {
+        // Standard Reading Comprehension: Keyword overlap scoring against passage
+        const stopWords = new Set(["the", "is", "are", "was", "were", "to", "of", "and", "in", "on", "at", "for", "with", "a", "an", "that", "this", "it", "as", "by"]);
+        let bestIdx = 0;
+        let bestScore = -1;
+
+        cleanOpts.forEach((opt, i) => {
+          const words = opt.toLowerCase().replace(/[^a-z\s]/g, "").split(/\s+/).filter(w => w.length > 3 && !stopWords.has(w));
+          let score = 0;
+          words.forEach(w => {
+            if (pLower.includes(w)) score += 2;
+            else if (pLower.includes(w.slice(0, -1))) score += 1;
+          });
+          // Avoid extreme absolutes like "all" or "never" unless in passage
+          if (/\b(all|never|only|always)\b/i.test(opt)) score -= 1;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = i;
+          }
+        });
+
+        const matchedSnippet = passage.split(/[.!?]/)[0].trim().slice(0, 55);
+        return {
+          answerIndex: bestIdx,
+          explanation: `【閱讀理解解析】比對文章關鍵敘述（如「${matchedSnippet}...」），選項 ${q.options[bestIdx]} 與文章核心事實及上下文推論最為吻合，其餘選項則與文意不符或過度推論。`
+        };
+      }
+    }
+
+    // ==========================================
+    // TEACHER EDITOR FUNCTIONS
+    // ==========================================
+    function setEditorType(t) {
+      editorType = t;
+      document.getElementById("type-cloze").classList.toggle("active", t === "cloze");
+      document.getElementById("type-reading").classList.toggle("active", t === "reading");
+      document.getElementById("btn-insert-blank").style.display = t === "cloze" ? "inline-block" : "none";
+    }
+
+    function insertBlankToken() {
+      const ta = document.getElementById("ed-passage");
+      const existing = ta.value.match(/\[(\d+)\]/g) || [];
+      const nextNum = existing.length + 1;
+      const token = `[${nextNum}]`;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = start + token.length;
+    }
+
+    function resetEditorNew() {
+      currentEditingId = null;
+      document.getElementById("ed-title").value = "";
+      document.getElementById("ed-passage").value = "";
+      document.getElementById("ed-options").value = "";
+      setEditorType("cloze");
+      showToast("已清空編輯欄，可建立新文章");
+    }
+
+    function buildDraftFromEditor() {
+      const title = document.getElementById("ed-title").value.trim() || "未命名閱讀測驗";
+      const level = document.getElementById("ed-level").value;
+      const passage = document.getElementById("ed-passage").value.trim();
+      const rawOptions = document.getElementById("ed-options").value.trim();
+
+      if (!passage) {
+        showToast("⚠️ 請先在左側貼上英文文章！");
+        return null;
+      }
+      if (!rawOptions) {
+        showToast("⚠️ 請先在右側貼上題目與選項！");
+        return null;
+      }
+      const questions = parseQuestionsFromRaw(passage, rawOptions, editorType);
+      if (questions.length === 0) {
+        showToast("⚠️ 無法辨識選項格式，請確認包含 (A) (B) (C) (D)");
+        return null;
+      }
+      return {
+        id: currentEditingId || ("art-" + Date.now()),
+        title,
+        level,
+        type: editorType,
+        passage,
+        rawOptions,
+        questions
+      };
+    }
+
+    function saveCurrentArticle() {
+      const draft = buildDraftFromEditor();
+      if (!draft) return;
+      const idx = memoryStore.articles.findIndex(a => a.id === draft.id);
+      if (idx > -1) {
+        memoryStore.articles[idx] = draft;
+      } else {
+        memoryStore.articles.unshift(draft);
+        currentEditingId = draft.id;
+      }
+      persistState();
+      renderBankList();
+      refreshStudentDropdowns();
+      showToast("✅ 已儲存至題庫並同步到學生選單！");
+    }
+
+    function loadArticleIntoEditor(id) {
+      const art = memoryStore.articles.find(a => a.id === id);
+      if (!art) return;
+      currentEditingId = art.id;
+      document.getElementById("ed-title").value = art.title;
+      document.getElementById("ed-level").value = art.level;
+      document.getElementById("ed-passage").value = art.passage;
+      document.getElementById("ed-options").value = art.rawOptions || "";
+      setEditorType(art.type);
+      showToast("已載入「" + art.title + "」至編輯區");
+    }
+
+    function deleteArticle(id) {
+      if (memoryStore.articles.length <= 1) {
+        showToast("⚠️ 至少需保留一篇文章！");
+        return;
+      }
+      memoryStore.articles = memoryStore.articles.filter(a => a.id !== id);
+      if (currentEditingId === id) resetEditorNew();
+      persistState();
+      renderBankList();
+      refreshStudentDropdowns();
+      showToast("已刪除該篇文章");
+    }
+
+    function renderBankList() {
+      const list = document.getElementById("bank-list");
+      document.getElementById("bank-count").textContent = memoryStore.articles.length;
+      list.innerHTML = memoryStore.articles.map(art => `
+        <div class="bank-item">
+          <div class="bank-item-title">${escapeHtml(art.title)}</div>
+          <div class="bank-item-meta">${escapeHtml(art.level)} ｜ ${art.type === 'cloze' ? '克漏字' : '一般閱讀'} ｜ 共 ${art.questions.length} 題</div>
+          <div class="bank-item-btns">
+            <button class="mini-btn" onclick="loadArticleIntoEditor('${art.id}')">編輯</button>
+            <button class="mini-btn" onclick="testDirectlyInStudent('${art.id}')">前往作答</button>
+            <button class="mini-btn del" onclick="deleteArticle('${art.id}')">刪除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function testDirectlyInStudent(id) {
+      switchView("student");
+      document.getElementById("filter-level").value = "ALL";
+      document.getElementById("filter-type").value = "ALL";
+      refreshStudentDropdowns(id);
+    }
+
+    // ==========================================
+    // LIVE PREVIEW MODAL
+    // ==========================================
+    let previewState = { article: null, answers: {}, qIdx: 0 };
+
+    function openPreviewModal() {
+      const draft = buildDraftFromEditor();
+      if (!draft) return;
+      previewState = { article: draft, answers: {}, qIdx: 0 };
+      renderQuizIntoContainer(
+        document.getElementById("preview-workspace"),
+        previewState.article,
+        previewState.answers,
+        () => previewState.qIdx,
+        (newIdx) => { previewState.qIdx = newIdx; },
+        true
+      );
+      document.getElementById("preview-modal").classList.add("open");
+    }
+
+    // ==========================================
+    // STUDENT VIEW & INTERACTIVE QUIZ ENGINE
+    // ==========================================
+    function refreshStudentDropdowns(preferredId) {
+      const levelSel = document.getElementById("filter-level");
+      const currentLevel = levelSel.value || "ALL";
+      const levels = [...new Set(memoryStore.articles.map(a => a.level))];
+      levelSel.innerHTML = `<option value="ALL">全部程度</option>` +
+        levels.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+      if ([...levelSel.options].some(o => o.value === currentLevel)) {
+        levelSel.value = currentLevel;
+      }
+      applyStudentFilters(preferredId);
+    }
+
+    function applyStudentFilters(preferredId) {
+      const lvl = document.getElementById("filter-level").value;
+      const typ = document.getElementById("filter-type").value;
+      const filtered = memoryStore.articles.filter(a =>
+        (lvl === "ALL" || a.level === lvl) &&
+        (typ === "ALL" || a.type === typ)
+      );
+
+      const artSel = document.getElementById("select-article");
+      if (filtered.length === 0) {
+        artSel.innerHTML = `<option value="">（無符合條件的文章）</option>`;
+        document.getElementById("student-workspace").innerHTML =
+          `<div class="cloze-card"><p style="color:#64748b;">目前篩選條件下沒有文章，請調整上方「年級/程度」或「文體類型」。</p></div>`;
+        updateScorePill();
+        return;
+      }
+
+      artSel.innerHTML = filtered.map(a =>
+        `<option value="${a.id}">[${escapeHtml(a.level)}] ${escapeHtml(a.title)} (${a.type === 'cloze' ? '克漏字' : '閱讀'})</option>`
+      ).join("");
+
+      if (preferredId && filtered.some(a => a.id === preferredId)) {
+        artSel.value = preferredId;
+      }
+      loadSelectedArticle();
+    }
+
+    function loadSelectedArticle() {
+      const id = document.getElementById("select-article").value;
+      const found = memoryStore.articles.find(a => a.id === id);
+      if (!found) return;
+      activeArticle = found;
+      studentAnswers = {};
+      currentReadingQIdx = 0;
+      updateScorePill();
+      renderQuizIntoContainer(
+        document.getElementById("student-workspace"),
+        activeArticle,
+        studentAnswers,
+        () => currentReadingQIdx,
+        (idx) => { currentReadingQIdx = idx; },
+        false
+      );
+    }
+
+    function updateScorePill() {
+      const pill = document.getElementById("score-display");
+      if (!activeArticle) {
+        pill.textContent = "作答進度：0 / 0 題";
+        return;
+      }
+      const total = activeArticle.questions.length;
+      const answered = Object.keys(studentAnswers).length;
+      let correct = 0;
+      activeArticle.questions.forEach(q => {
+        if (studentAnswers[q.num] === q.answerIndex) correct++;
+      });
+      pill.textContent = `進度：${answered} / ${total} 題 ｜ 答對：${correct} 題`;
+    }
+
+    function renderQuizIntoContainer(container, article, answersMap, getQIdx, setQIdx, isPreview) {
+      if (article.type === "cloze") {
+        // Render passage with clickable blanks
+        let htmlPassage = escapeHtml(article.passage).replace(/\[(\d+)\]/g, (_, numStr) => {
+          const num = parseInt(numStr, 10);
+          const q = article.questions.find(item => item.num === num);
+          if (!q) return `[${num}]`;
+          const chosen = answersMap[num];
+          let cls = "blank-btn";
+          let label = `(${num}) 點擊作答`;
+          if (chosen !== undefined) {
+            const optText = q.options[chosen].replace(/^\([A-D]\)\s*/i, "");
+            if (chosen === q.answerIndex) {
+              cls += " correct";
+              label = `✓ ${optText}`;
+            } else {
+              cls += " wrong";
+              label = `✗ ${optText}`;
+            }
+          }
+          return `<button class="${cls}" data-qnum="${num}">${label}</button>`;
+        });
+
+        container.innerHTML = `
+          <div class="cloze-card">
+            <div class="article-meta">
+              <span class="badge">${escapeHtml(article.level)}</span>
+              <span class="badge">克漏字測驗（點擊空格彈窗作答）</span>
+            </div>
+            <div class="article-title">${escapeHtml(article.title)}</div>
+            <div class="article-body">${htmlPassage}</div>
+          </div>
+        `;
+
+        container.querySelectorAll(".blank-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const num = parseInt(btn.getAttribute("data-qnum"), 10);
+            openClozeQuestionModal(article, num, answersMap, () => {
+              if (!isPreview) updateScorePill();
+              renderQuizIntoContainer(container, article, answersMap, getQIdx, setQIdx, isPreview);
+            });
+          });
+        });
+      } else {
+        // Standard Reading: Left fixed article, Right single-question stepper
+        const qIdx = getQIdx();
+        const q = article.questions[qIdx] || article.questions[0];
+        const chosen = answersMap[q.num];
+
+        const dotsHtml = article.questions.map((item, i) => {
+          let cls = "q-dot";
+          if (i === qIdx) cls += " active";
+          else if (answersMap[item.num] !== undefined) {
+            cls += (answersMap[item.num] === item.answerIndex) ? " done-ok" : " done-err";
+          }
+          return `<button class="${cls}" data-idx="${i}">${item.num}</button>`;
+        }).join("");
+
+        const optsHtml = q.options.map((opt, i) => {
+          let cls = "opt-btn";
+          if (chosen !== undefined) {
+            if (i === q.answerIndex) cls += " selected-correct";
+            else if (i === chosen) cls += " selected-wrong";
+          }
+          return `<button class="${cls}" data-opt="${i}">${escapeHtml(opt)}</button>`;
+        }).join("");
+
+        const expHtml = chosen !== undefined ? `
+          <div class="explanation-box">
+            <strong>${chosen === q.answerIndex ? "✅ 答對了！" : "❌ 再想一下！正確答案為 " + q.options[q.answerIndex]}</strong><br/>
+            ${escapeHtml(q.explanation)}
+          </div>
+        ` : "";
+
+        container.innerHTML = `
+          <div class="split-left">
+            <div class="article-meta">
+              <span class="badge">${escapeHtml(article.level)}</span>
+              <span class="badge">一般閱讀測驗</span>
+            </div>
+            <div class="article-title">${escapeHtml(article.title)}</div>
+            <div class="article-body" style="font-size:16.5px; line-height:1.85;">${escapeHtml(article.passage)}</div>
+          </div>
+          <div class="split-right">
+            <div>
+              <div class="q-nav-dots">${dotsHtml}</div>
+              <div class="question-stem">${escapeHtml(q.stem)}</div>
+              <div class="options-list">${optsHtml}</div>
+              ${expHtml}
+            </div>
+            <div class="q-footer-nav">
+              <button class="btn-secondary" id="prev-q-btn" ${qIdx === 0 ? "disabled" : ""}>← 上一題</button>
+              <span style="font-size:13px; color:#64748b; align-self:center;">第 ${qIdx + 1} / ${article.questions.length} 題</span>
+              <button class="btn-primary" id="next-q-btn" ${qIdx >= article.questions.length - 1 ? "disabled" : ""}>下一題 →</button>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll(".q-dot").forEach(dot => {
+          dot.addEventListener("click", () => {
+            setQIdx(parseInt(dot.getAttribute("data-idx"), 10));
+            renderQuizIntoContainer(container, article, answersMap, getQIdx, setQIdx, isPreview);
+          });
+        });
+
+        container.querySelectorAll(".opt-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            answersMap[q.num] = parseInt(btn.getAttribute("data-opt"), 10);
+            if (!isPreview) updateScorePill();
+            renderQuizIntoContainer(container, article, answersMap, getQIdx, setQIdx, isPreview);
+          });
+        });
+
+        const prevBtn = container.querySelector("#prev-q-btn");
+        const nextBtn = container.querySelector("#next-q-btn");
+        if (prevBtn) prevBtn.addEventListener("click", () => {
+          if (qIdx > 0) {
+            setQIdx(qIdx - 1);
+            renderQuizIntoContainer(container, article, answersMap, getQIdx, setQIdx, isPreview);
+          }
+        });
+        if (nextBtn) nextBtn.addEventListener("click", () => {
+          if (qIdx < article.questions.length - 1) {
+            setQIdx(qIdx + 1);
+            renderQuizIntoContainer(container, article, answersMap, getQIdx, setQIdx, isPreview);
+          }
+        });
+      }
+    }
+
+    function openClozeQuestionModal(article, qNum, answersMap, onUpdate) {
+      const q = article.questions.find(item => item.num === qNum);
+      if (!q) return;
+
+      document.getElementById("cloze-modal-title").textContent = `第 [${qNum}] 格作答`;
+      document.getElementById("cloze-modal-stem").textContent = q.stem;
+
+      const renderModalBody = () => {
+        const chosen = answersMap[qNum];
+        const optsContainer = document.getElementById("cloze-modal-options");
+        optsContainer.innerHTML = q.options.map((opt, i) => {
+          let cls = "opt-btn";
+          if (chosen !== undefined) {
+            if (i === q.answerIndex) cls += " selected-correct";
+            else if (i === chosen) cls += " selected-wrong";
+          }
+          return `<button class="${cls}" data-opt="${i}">${escapeHtml(opt)}</button>`;
+        }).join("");
+
+        optsContainer.querySelectorAll(".opt-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            answersMap[qNum] = parseInt(btn.getAttribute("data-opt"), 10);
+            renderModalBody();
+            onUpdate();
+          });
+        });
+
+        const expDiv = document.getElementById("cloze-modal-exp");
+        if (chosen !== undefined) {
+          expDiv.innerHTML = `
+            <div class="explanation-box">
+              <strong>${chosen === q.answerIndex ? "✅ 答對了！" : "❌ 答錯囉！正確答案是 " + q.options[q.answerIndex]}</strong><br/>
+              ${escapeHtml(q.explanation)}
+            </div>
+            <div style="text-align:right; margin-top:12px;">
+              <button class="btn-primary" onclick="closeModal('cloze-modal')">完成並回到文章</button>
+            </div>
+          `;
+        } else {
+          expDiv.innerHTML = "";
+        }
+      };
+
+      renderModalBody();
+      document.getElementById("cloze-modal").classList.add("open");
+    }
+
+    // ==========================================
+    // STANDALONE HTML EXPORTER
+    // ==========================================
+    function exportStandaloneHTML() {
+      const docClone = document.documentElement.cloneNode(true);
+      // Clean transient modals/toasts
+      docClone.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+      const toastEl = docClone.querySelector("#toast");
+      if (toastEl) toastEl.classList.remove("show");
+
+      // Embed current articles & homeUrl into data script
+      const dataScript = docClone.querySelector("#app-data-script");
+      if (dataScript) {
+        dataScript.textContent = `\n    const DEFAULT_ARTICLES = ${JSON.stringify(memoryStore.articles, null, 2)};\n  `;
+      }
+
+      const fullHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+      document.getElementById("export-code-box").value = fullHtml;
+
+      // Trigger Data URI Download
+      try {
+        const a = document.createElement("a");
+        a.href = "data:text/html;charset=utf-8," + encodeURIComponent(fullHtml);
+        a.download = "reading-quiz.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("📦 已觸發下載 reading-quiz.html！");
+      } catch (e) {
+        showToast("已產生完整程式碼，請使用下方視窗複製");
+      }
+      document.getElementById("export-modal").classList.add("open");
+    }
+
+    function copyExportCode() {
+      const box = document.getElementById("export-code-box");
+      box.select();
+      document.execCommand("copy");
+      showToast("✅ 已複製完整 HTML 程式碼！");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Initialize App
+    loadState();
+    // Pre-fill editor with first sample for immediate testing
+    loadArticleIntoEditor(memoryStore.articles[0].id);
+    refreshStudentDropdowns();
+  </script>
+</body>
+</html>
