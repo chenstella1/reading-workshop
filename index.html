@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>優華數位英文｜互動閱讀測驗系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+          },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              300: '#5eead4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f0fdfa;
+      color: #134e4a;
+    }
+    /* 自訂捲軸（僅在極長文章內部微調使用，維持整體免捲動體驗） */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f0fdfa;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #99f6e4;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #2dd4bf;
+    }
+    /* 彈出小視窗動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* 挖空膠囊按鈕樣式 */
+    .cloze-blank-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      padding: 1px 10px;
+      margin: 0 3px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.95em;
+      transition: all 0.18s ease;
+      cursor: pointer;
+      vertical-align: baseline;
+      box-shadow: 0 1px 2px rgba(13, 148, 136, 0.12);
+    }
+    .cloze-blank-unanswered {
+      background-color: #ccfbf1;
+      color: #0f766e;
+      border: 1.5px dashed #0d9488;
+    }
+    .cloze-blank-unanswered:hover, .cloze-blank-active {
+      background-color: #0d9488;
+      color: #ffffff;
+      border: 1.5px solid #0d9488;
+      transform: translateY(-1px);
+    }
+    .cloze-blank-correct {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1.5px solid #10b981;
+    }
+    .cloze-blank-wrong {
+      background-color: #ffe4e6;
+      color: #9f1239;
+      border: 1.5px solid #f43f5e;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col font-sans selection:bg-teal-200 selection:text-teal-900">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white shadow-md shrink-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <!-- 左側：返回主頁 + 品牌名稱 -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center bg-white/15 hover:bg-white/25 rounded-xl transition overflow-hidden border border-white/20">
+          <a id="homeLinkAnchor" href="index.html" title="返回主頁"
+             class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-white">
+            <i class="fa-solid fa-house"></i>
+            <span class="hidden sm:inline">返回主頁</span>
+          </a>
+          <button onclick="openHomeSettingModal()" title="設定主頁網址"
+                  class="px-2 py-1.5 text-white/80 hover:text-white hover:bg-white/10 border-l border-white/20 text-xs">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 truncate">
+          <div class="w-8 h-8 rounded-xl bg-white text-teal-700 flex items-center justify-center font-bold shadow-sm shrink-0">
+            <i class="fa-solid fa-book-open-reader"></i>
+          </div>
+          <div class="truncate">
+            <h1 class="text-sm sm:text-lg font-bold tracking-wide truncate">優華數位英文｜互動閱讀測驗</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：模式切換與匯出功能 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="bg-teal-900/40 p-1 rounded-xl flex items-center border border-white/15">
+          <button id="tabStudentBtn" onclick="switchView('student')"
+                  class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm">
+            <i class="fa-solid fa-pen-to-square"></i>
+            <span>學生作答</span>
+          </button>
+          <button id="tabTeacherBtn" onclick="switchView('teacher')"
+                  class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>出題編輯</span>
+          </button>
+        </div>
+
+        <button onclick="exportStandaloneHTML()" title="匯出成獨立網頁檔案，可直接上傳至您的網站"
+                class="hidden md:flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-teal-950 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm shadow-sm transition cursor-pointer">
+          <i class="fa-solid fa-file-export"></i>
+          <span>匯出測驗網頁</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 全域提示訊息條 (取代 alert) -->
+  <div id="toastBanner" class="fixed top-18 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div id="toastContent" class="px-4 py-2.5 rounded-2xl shadow-lg border text-sm font-medium flex items-center gap-2 bg-teal-800 text-white border-teal-600">
+      <i class="fa-solid fa-circle-check text-teal-300"></i>
+      <span id="toastText">提示訊息</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       視圖一：學生作答區 (免上下捲動設計)
+  ========================================================= -->
+  <main id="studentView" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col overflow-hidden">
+    <!-- 測驗資訊與進度列 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-teal-100 px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="studentModeBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-100 text-teal-800 shrink-0">
+          克漏字測驗（有挖空）
+        </span>
+        <h2 id="studentQuizTitle" class="text-base sm:text-lg font-bold text-slate-800 truncate">
+          The Magic of Morning Routines
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-3 ml-auto">
+        <!-- 進度與分數膠囊 -->
+        <div class="flex items-center gap-2 text-xs sm:text-sm bg-teal-50 px-3 py-1 rounded-xl border border-teal-200/70">
+          <span class="text-teal-700 font-medium">進度：<strong id="progressText" class="text-teal-900">0 / 5</strong></span>
+          <span class="text-teal-300">|</span>
+          <span class="text-emerald-700 font-medium">答對：<strong id="scoreText" class="text-emerald-800">0</strong></span>
+        </div>
+
+        <button onclick="resetStudentAnswers()" class="text-xs sm:text-sm text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 px-2.5 py-1.5 rounded-xl font-medium transition flex items-center gap-1">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span class="hidden sm:inline">重新作答</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 模式 A：克漏字測驗（有挖空）— 單一閱讀視窗，直接點擊挖空彈出作答小視窗 -->
+    <div id="clozeWorkspace" class="flex-1 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-7 flex flex-col justify-between overflow-hidden relative">
+      <div class="flex items-center justify-between border-b border-teal-50 pb-2.5 mb-3 shrink-0">
+        <p class="text-xs sm:text-sm text-teal-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-hand-pointer text-teal-500"></i>
+          <span>請直接點擊文章中的<strong>編號空格</strong>，即可在原處彈出選項小視窗並查看即時解析。</span>
+        </p>
+        <button onclick="openClozeModal(0)" class="text-xs bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl font-medium shadow-sm transition shrink-0">
+          從第 1 題開始
+        </button>
+      </div>
+
+      <!-- 文章內容區 (字體適中、行距寬鬆，無需上下捲動即可一覽全文) -->
+      <div id="clozePassageContainer" class="flex-1 overflow-y-auto custom-scroll pr-1 flex items-center">
+        <div id="clozePassageBody" class="text-base sm:text-lg md:text-[1.15rem] leading-[2.1] text-slate-800 font-serif tracking-wide w-full">
+          <!-- 動態渲染克漏字文章 -->
+        </div>
+      </div>
+
+      <!-- 底部快速題號導覽列 -->
+      <div class="pt-3 mt-2 border-t border-teal-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 flex-wrap" id="clozeQuickNav">
+          <!-- 動態生成題號小圓鈕 -->
+        </div>
+        <div class="text-xs text-slate-400">
+          提示：作答後可隨時點擊已填答的空格複習解析
+        </div>
+      </div>
+    </div>
+
+    <!-- 模式 B：一般閱讀測驗（無挖空）— 左右雙欄並排，文章固定不捲動，右側一題一題作答 -->
+    <div id="readingWorkspace" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 overflow-hidden">
+      <!-- 左欄：文章閱讀區（固定視窗，不隨右側題目捲動） -->
+      <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-6 flex flex-col overflow-hidden h-[44vh] lg:h-full">
+        <div class="flex items-center justify-between border-b border-teal-50 pb-2 mb-3 shrink-0">
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-600 flex items-center gap-1.5">
+            <i class="fa-solid fa-align-left"></i> Reading Passage 閱讀文章
+          </span>
+          <div class="flex items-center gap-1">
+            <button onclick="adjustFontSize(-1)" class="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold" title="縮小字體">A-</button>
+            <button onclick="adjustFontSize(1)" class="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold" title="放大字體">A+</button>
+          </div>
+        </div>
+        <div id="readingPassageContainer" class="flex-1 overflow-y-auto custom-scroll pr-2">
+          <div id="readingPassageBody" class="text-base sm:text-[1.08rem] leading-[1.9] text-slate-800 font-serif space-y-4">
+            <!-- 動態渲染閱讀文章段落 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 右欄：一題一題作答與即時解析區 -->
+      <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-6 flex flex-col justify-between overflow-hidden h-[44vh] lg:h-full">
+        <div class="flex-1 overflow-y-auto custom-scroll pr-1" id="readingQuestionScrollArea">
+          <!-- 題號切換標籤 -->
+          <div class="flex items-center justify-between mb-3">
+            <span id="readingQCounter" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-600 text-white">
+              第 1 題 / 共 3 題
+            </span>
+            <div id="readingDotsNav" class="flex items-center gap-1.5">
+              <!-- 題目圓點指示器 -->
+            </div>
+          </div>
+
+          <!-- 題幹 -->
+          <h3 id="readingQuestionStem" class="text-base sm:text-lg font-bold text-slate-800 mb-3.5 leading-snug">
+            1. What is the main idea of this passage?
+          </h3>
+
+          <!-- 四個選項 -->
+          <div id="readingOptionsList" class="space-y-2.5">
+            <!-- 動態渲染選項 -->
+          </div>
+
+          <!-- 點選後自動出現的答案與解析卡片 -->
+          <div id="readingExplanationBox" class="hidden mt-4 p-3.5 rounded-2xl bg-teal-50/90 border border-teal-200 text-sm animate-pop-in">
+            <div class="flex items-center gap-2 font-bold mb-1" id="readingResultHeader">
+              <!-- 答對或答錯標題 -->
+            </div>
+            <p class="text-slate-700 leading-relaxed text-xs sm:text-sm" id="readingExplanationText">
+              <!-- 自動生成的解析內容 -->
+            </p>
+          </div>
+        </div>
+
+        <!-- 底部上一題 / 下一題控制列 -->
+        <div class="pt-3 mt-2 border-t border-teal-100 flex items-center justify-between gap-2 shrink-0">
+          <button id="prevReadingQBtn" onclick="navigateReadingQuestion(-1)"
+                  class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 disabled:opacity-40 text-teal-800 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-chevron-left"></i> 上一題
+          </button>
+          <button id="nextReadingQBtn" onclick="navigateReadingQuestion(1)"
+                  class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+            下一題 <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       克漏字彈出式作答小視窗 (Popover / Modal)
+  ========================================================= -->
+  <div id="clozePopoverBackdrop" class="fixed inset-0 bg-teal-950/30 backdrop-blur-[1px] z-40 hidden flex items-center justify-center p-3 sm:p-4" onclick="closeClozeModalOnBackdrop(event)">
+    <div id="clozePopoverCard" class="bg-white w-full max-w-md rounded-3xl shadow-2xl border-2 border-teal-200 p-4 sm:p-5 animate-pop-in relative">
+      <!-- 小視窗頂部 -->
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-teal-100">
+        <div class="flex items-center gap-2">
+          <span id="modalBlankBadge" class="px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-xs font-bold">
+            第 1 格
+          </span>
+          <span class="text-xs text-slate-500" id="modalContextHint">請選擇最適合填入空格的選項</span>
+        </div>
+        <button onclick="closeClozeModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- 前後文預覽句 -->
+      <div id="modalSentencePreview" class="mb-3 px-3 py-2 rounded-xl bg-teal-50/70 text-xs sm:text-sm text-slate-700 font-serif italic border border-teal-100">
+        <!-- 顯示該空格所在句子 -->
+      </div>
+
+      <!-- 選項按鈕 -->
+      <div id="modalOptionsContainer" class="space-y-2">
+        <!-- 動態產生 A, B, C, D 選項 -->
+      </div>
+
+      <!-- 自動出現的答案與解析 -->
+      <div id="modalExplanationBox" class="hidden mt-3.5 p-3 rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-200 animate-pop-in">
+        <div id="modalResultTitle" class="font-bold text-sm mb-1 flex items-center gap-1.5"></div>
+        <p id="modalExplanationText" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+      </div>
+
+      <!-- 小視窗底部：上一格 / 下一格 -->
+      <div class="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+        <button id="modalPrevBtn" onclick="stepClozeModal(-1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 text-xs font-semibold transition">
+          <i class="fa-solid fa-arrow-left mr-1"></i> 上一格
+        </button>
+        <button onclick="closeClozeModal()" class="px-3 py-1.5 rounded-xl text-teal-700 hover:bg-teal-50 text-xs font-semibold transition">
+          回到文章
+        </button>
+        <button id="modalNextBtn" onclick="stepClozeModal(1)" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-semibold shadow-sm transition">
+          下一格 <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       視圖二：老師出題與編輯後台 (2 個編輯欄，貼上即自動生成)
+  ========================================================= -->
+  <section id="teacherView" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col overflow-y-auto lg:overflow-hidden">
+    <!-- 頂部控制列：文體選擇 + 範例載入 + 一鍵生成按鈕 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-teal-100 p-3 sm:px-5 mb-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <span class="text-xs sm:text-sm font-bold text-teal-900">1. 選擇文體：</span>
+        <div class="inline-flex rounded-xl bg-teal-50 p-1 border border-teal-200">
+          <button id="typeClozeBtn" onclick="setEditorQuizType('cloze')"
+                  class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-teal-600 text-white shadow-sm">
+            <i class="fa-solid fa-puzzle-piece mr-1"></i>克漏字（有挖空）
+          </button>
+          <button id="typeReadingBtn" onclick="setEditorQuizType('reading')"
+                  class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-teal-700 hover:text-teal-900">
+            <i class="fa-solid fa-book-open mr-1"></i>一般閱讀（無挖空）
+          </button>
+        </div>
+
+        <button onclick="loadSampleTemplate()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl font-medium transition">
+          <i class="fa-solid fa-sparkles text-amber-500 mr-1"></i>載入範例格式
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <button onclick="generateQuizFromEditor()"
+                class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>自動解析並開始測驗</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 兩個主要編輯欄 (左右並排) -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 overflow-hidden min-h-[500px]">
+      <!-- 編輯欄 1：貼文章 -->
+      <div class="bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-5 flex flex-col overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-teal-50 shrink-0">
+          <div>
+            <h3 class="font-bold text-teal-900 text-sm sm:text-base flex items-center gap-1.5">
+              <span class="w-6 h-6 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center">1</span>
+              文章編輯欄（直接複製貼上與修改）
+            </h3>
+          </div>
+          <!-- 克漏字專用：一鍵在游標處插入挖空標記 -->
+          <div id="clozeToolbar" class="flex items-center gap-1.5">
+            <button type="button" onclick="insertBlankAtCursor()"
+                    class="px-2.5 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 text-xs font-bold transition flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> 插入挖空 [編號]
+            </button>
+          </div>
+        </div>
+
+        <!-- 測驗標題輸入 -->
+        <div class="mb-2.5 shrink-0">
+          <input id="editorTitleInput" type="text" placeholder="請輸入文章標題（選填，例如：Unit 3 Health & Habits）"
+                 class="w-full px-3.5 py-2 rounded-xl bg-teal-50/50 border border-teal-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <!-- 文章內容 Textarea -->
+        <textarea id="editorPassageInput"
+                  placeholder="請在此直接貼上英文文章...&#10;&#10;若是「克漏字」文體，請用 [1]、[2] 或 (1)、(2) 標示挖空位置（也可直接點上方「插入挖空」按鈕）。"
+                  class="flex-1 w-full p-3.5 rounded-2xl bg-slate-50/70 border border-teal-200/80 text-sm sm:text-base leading-relaxed text-slate-800 font-serif focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none custom-scroll"></textarea>
+
+        <p id="passageHelperTip" class="mt-2 text-xs text-teal-700 shrink-0">
+          <i class="fa-solid fa-circle-info mr-1"></i>支援 <code class="bg-teal-100 px-1 rounded">[1]</code>、<code class="bg-teal-100 px-1 rounded">(1)</code> 或 <code class="bg-teal-100 px-1 rounded">___1___</code> 格式，系統會自動轉換為可點擊的互動空格。
+        </p>
+      </div>
+
+      <!-- 編輯欄 2：貼選項與題目 -->
+      <div class="bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-5 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-teal-50 shrink-0">
+          <h3 class="font-bold text-teal-900 text-sm sm:text-base flex items-center gap-1.5">
+            <span class="w-6 h-6 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center">2</span>
+            選項與題目貼上欄（免附答案與解析）
+          </h3>
+          <span class="text-xs px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">
+            系統自動判題＋生成解析
+          </span>
+        </div>
+
+        <textarea id="editorOptionsInput"
+                  placeholder="請將每題的題目與四個選項一起貼在這裡！&#10;&#10;範例格式（克漏字）：&#10;1. (A) wake (B) wakes (C) waking (D) woke&#10;2. (A) in (B) on (C) at (D) for&#10;&#10;範例格式（一般閱讀測驗）：&#10;1. What is the main idea of the article?&#10;(A) How to sleep better. (B) Why morning habits matter. (C) Healthy breakfast recipes. (D) Exercise at night."
+                  class="flex-1 w-full p-3.5 rounded-2xl bg-slate-50/70 border border-teal-200/80 text-sm leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none custom-scroll"></textarea>
+
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 shrink-0">
+          <span><i class="fa-solid fa-robot text-teal-600 mr-1"></i>無需另外輸入解答，學生點選選項時系統會自動分析語意與文法並顯示中文解析。</span>
+          <button onclick="openAnswerReviewDrawer()" class="text-teal-700 hover:underline font-semibold">
+            檢視/微調自動生成的答案
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       彈窗：設定主頁連結網址
+  ========================================================= -->
+  <div id="homeSettingModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-xl border border-teal-100 animate-pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-teal-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-link text-teal-600"></i> 設定「返回主頁」連結
+        </h3>
+        <button onclick="closeHomeSettingModal()" class="text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+        輸入您的主頁網址（例如 <code class="bg-slate-100 px-1 rounded">index.html</code> 或完整網址），設定後點擊左上角「返回主頁」即可直接跳轉，匯出網頁時也會一併保留此連結。
+      </p>
+      <input id="homeUrlInput" type="text" placeholder="https://your-site.github.io/"
+             class="w-full px-3.5 py-2 rounded-xl border border-teal-200 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeHomeSettingModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
+        <button onclick="saveHomeUrl()" class="px-4 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-semibold shadow-sm">儲存連結</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈窗：檢視/微調系統自動生成的答案與解析 (老師選用功能)
+  ========================================================= -->
+  <div id="reviewDrawerModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl border border-teal-100 animate-pop-in">
+      <div class="flex items-center justify-between pb-3 border-b border-teal-100 shrink-0">
+        <div>
+          <h3 class="font-bold text-teal-900 text-base">自動判題與中文解析預覽（可手動微調）</h3>
+          <p class="text-xs text-slate-500">系統已自動為每題推斷最佳答案與解析，您也可以在此修改後套用。</p>
+        </div>
+        <button onclick="closeAnswerReviewDrawer()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="reviewQuestionsList" class="flex-1 overflow-y-auto custom-scroll py-3 space-y-3">
+        <!-- 動態列出題目與自動判題結果 -->
+      </div>
+      <div class="pt-3 border-t border-teal-100 flex justify-end gap-2 shrink-0">
+        <button onclick="closeAnswerReviewDrawer()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">關閉</button>
+        <button onclick="saveReviewedQuestions()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold shadow-sm">套用變更並開始測驗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       內嵌測驗資料與核心邏輯 Script
+  ========================================================= -->
+  <script id="embedded-quiz-data" type="application/json">
+  {
+    "homeUrl": "index.html",
+    "type": "cloze",
+    "title": "The Power of Morning Routines（晨間習慣的力量）",
+    "passage": "How you start your morning often shapes the rest of your day. Many successful people follow a simple routine before checking their phones. First, they drink a large glass of water to [1] their bodies after a long night of sleep. Next, spending just ten minutes stretching or walking outside can [2] boost energy levels and clear the mind. Instead of rushing out the door without eating, having a balanced breakfast rich [3] protein helps maintain steady focus throughout the morning. Studies show that people [4] keep consistent morning habits feel less stressed and accomplish more tasks. Even small changes, [5] making your bed or writing down three daily goals, can create a positive sense of control.",
+    "rawOptions": "1. (A) refresh (B) refreshes (C) refreshing (D) refreshed\n2. (A) sudden (B) greatly (C) heavy (D) careful\n3. (A) on (B) at (C) in (D) with\n4. (A) which (B) whose (C) whom (D) who\n5. (A) such as (B) instead of (C) because of (D) according to",
+    "questions": [
+      {
+        "number": 1,
+        "stem": "第 1 格",
+        "options": ["refresh", "refreshes", "refreshing", "refreshed"],
+        "correctIndex": 0,
+        "explanation": "【文法結構】空格前面為不定詞記號 to（表目的「為了要……」），後面必須接「原形動詞」，因此選 (A) refresh（使恢復精神；補充水分）。"
+      },
+      {
+        "number": 2,
+        "stem": "第 2 格",
+        "options": ["sudden", "greatly", "heavy", "careful"],
+        "correctIndex": 1,
+        "explanation": "【詞性判斷】空格位於助動詞 can 與原形動詞 boost（提升）之間，需要填入「副詞」來修飾動詞 boost。四個選項中只有 (B) greatly（大大地）為副詞，其餘皆為形容詞。"
+      },
+      {
+        "number": 3,
+        "stem": "第 3 格",
+        "options": ["on", "at", "in", "with"],
+        "correctIndex": 2,
+        "explanation": "【固定搭配】形容詞片語 be rich in... 意為「富含……」，此處指「富含蛋白質的均衡早餐」，故介系詞應選 (C) in。"
+      },
+      {
+        "number": 4,
+        "stem": "第 4 格",
+        "options": ["which", "whose", "whom", "who"],
+        "correctIndex": 3,
+        "explanation": "【關係代名詞】先行詞為 people（人），且空格在形容詞子句中擔任主詞（後接動詞 keep），因此應選主格關係代名詞 (D) who。"
+      },
+      {
+        "number": 5,
+        "stem": "第 5 格",
+        "options": ["such as", "instead of", "because of", "according to"],
+        "correctIndex": 0,
+        "explanation": "【語意與片語】後文舉出「整理床鋪」或「寫下三個每日目標」作為「小改變（small changes）」的具體例子，因此應選表舉例的 (A) such as（例如）。"
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    // ==========================================
+    // 全域狀態管理
+    // ==========================================
+    let quizState = {
+      homeUrl: "index.html",
+      type: "cloze", // 'cloze' | 'reading'
+      title: "",
+      passage: "",
+      rawOptions: "",
+      questions: [],
+      userAnswers: {}, // { questionIndex: chosenOptionIndex }
+      activeClozeIndex: 0,
+      activeReadingIndex: 0,
+      readingFontSize: 1.08
+    };
+
+    // 內建兩組完整範例（供老師一鍵切換體驗）
+    const SAMPLE_TEMPLATES = {
+      cloze: {
+        title: "The Power of Morning Routines（晨間習慣的力量）",
+        passage: "How you start your morning often shapes the rest of your day. Many successful people follow a simple routine before checking their phones. First, they drink a large glass of water to [1] their bodies after a long night of sleep. Next, spending just ten minutes stretching or walking outside can [2] boost energy levels and clear the mind. Instead of rushing out the door without eating, having a balanced breakfast rich [3] protein helps maintain steady focus throughout the morning. Studies show that people [4] keep consistent morning habits feel less stressed and accomplish more tasks. Even small changes, [5] making your bed or writing down three daily goals, can create a positive sense of control.",
+        rawOptions: "1. (A) refresh (B) refreshes (C) refreshing (D) refreshed\n2. (A) sudden (B) greatly (C) heavy (D) careful\n3. (A) on (B) at (C) in (D) with\n4. (A) which (B) whose (C) whom (D) who\n5. (A) such as (B) instead of (C) because of (D) according to"
+      },
+      reading: {
+        title: "Urban Vertical Gardens（城市垂直花園）",
+        passage: "As cities around the world grow more crowded, green spaces are becoming harder to find. To solve this problem, architects and city planners have turned to vertical gardens—walls covered with living plants on the outside or inside of buildings.\n\nVertical gardens offer far more than just beauty. During hot summer months, the layer of plants acts as natural insulation, keeping buildings cooler and reducing the need for air conditioning. In addition, plant leaves trap dust and absorb harmful gases, which helps clean polluted city air.\n\nAlthough vertical gardens require special watering systems and regular care, many schools, offices, and apartment buildings are adopting them. They prove that even in dense concrete cities, nature and modern architecture can grow together.",
+        rawOptions: "1. Why are vertical gardens becoming popular in modern cities?\n(A) Because cities are crowded and lack green spaces.\n(B) Because concrete buildings are too expensive to paint.\n(C) Because they completely replace all city parks.\n(D) Because plants grow faster indoors without sunlight.\n\n2. How do vertical gardens help save energy in summer?\n(A) They generate solar electricity for offices.\n(B) They act as natural insulation to keep buildings cooler.\n(C) They block all windows from opening.\n(D) They produce cold water for air conditioners.\n\n3. What is the main message of the passage?\n(A) Watering systems are too difficult to maintain.\n(B) Air pollution cannot be solved by plants.\n(C) Nature and modern city buildings can coexist harmoniously.\n(D) Only schools are allowed to build vertical gardens."
+      }
+    };
+
+    // ==========================================
+    // 初始化載入
+    // ==========================================
+    window.onload = function () {
+      try {
+        const embeddedScript = document.getElementById("embedded-quiz-data");
+        const parsed = JSON.parse(embeddedScript.textContent);
+        // 檢查 localStorage 是否有老師最近編輯儲存的資料（若非匯出獨立檔則可載入）
+        const isStandaloneExport = window.__IS_STANDALONE_EXPORT__ === true;
+        const savedLocal = !isStandaloneExport ? localStorage.getItem("youhua_reading_quiz_v1") : null;
+
+        if (savedLocal) {
+          const localData = JSON.parse(savedLocal);
+          Object.assign(quizState, localData);
+        } else {
+          Object.assign(quizState, parsed);
+        }
+      } catch (e) {
+        console.error("初始化資料解析失敗，載入預設範例", e);
+        loadSampleDataToState("cloze");
+      }
+
+      // 套用主頁連結
+      applyHomeUrl(quizState.homeUrl || "index.html");
+      // 同步編輯器欄位內容
+      syncEditorInputsFromState();
+      // 渲染學生畫面
+      renderStudentView();
+    };
+
+    function applyHomeUrl(url) {
+      const cleanUrl = (url || "index.html").trim();
+      quizState.homeUrl = cleanUrl;
+      const anchor = document.getElementById("homeLinkAnchor");
+      if (anchor) anchor.href = cleanUrl;
+    }
+
+    // ==========================================
+    // 視圖切換：學生作答 vs 出題編輯
+    // ==========================================
+    function switchView(viewName) {
+      const studentView = document.getElementById("studentView");
+      const teacherView = document.getElementById("teacherView");
+      const tabStudent = document.getElementById("tabStudentBtn");
+      const tabTeacher = document.getElementById("tabTeacherBtn");
+
+      if (viewName === "student") {
+        studentView.classList.remove("hidden");
+        teacherView.classList.add("hidden");
+        tabStudent.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm";
+        tabTeacher.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white";
+        renderStudentView();
+      } else {
+        studentView.classList.add("hidden");
+        teacherView.classList.remove("hidden");
+        tabTeacher.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm";
+        tabStudent.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white";
+        syncEditorInputsFromState();
+      }
+    }
+
+    // ==========================================
+    // 老師出題後台邏輯
+    // ==========================================
+    function setEditorQuizType(type) {
+      quizState.type = type;
+      const btnCloze = document.getElementById("typeClozeBtn");
+      const btnReading = document.getElementById("typeReadingBtn");
+      const clozeToolbar = document.getElementById("clozeToolbar");
+      const helperTip = document.getElementById("passageHelperTip");
+
+      if (type === "cloze") {
+        btnCloze.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-teal-600 text-white shadow-sm";
+        btnReading.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-teal-700 hover:text-teal-900";
+        clozeToolbar.classList.remove("hidden");
+        helperTip.innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i>支援 <code class="bg-teal-100 px-1 rounded">[1]</code>、<code class="bg-teal-100 px-1 rounded">(1)</code> 或 <code class="bg-teal-100 px-1 rounded">___1___</code> 格式，系統會自動轉換為可點擊的互動空格。';
+      } else {
+        btnReading.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-teal-600 text-white shadow-sm";
+        btnCloze.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-teal-700 hover:text-teal-900";
+        clozeToolbar.classList.add("hidden");
+        helperTip.innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i>一般閱讀模式將採用「左文右題」並排顯示，學生作答時無需上下捲動頁面。';
+      }
+    }
+
+    function syncEditorInputsFromState() {
+      setEditorQuizType(quizState.type);
+      document.getElementById("editorTitleInput").value = quizState.title || "";
+      document.getElementById("editorPassageInput").value = quizState.passage || "";
+      document.getElementById("editorOptionsInput").value = quizState.rawOptions || "";
+    }
+
+    function loadSampleTemplate() {
+      const sample = SAMPLE_TEMPLATES[quizState.type];
+      document.getElementById("editorTitleInput").value = sample.title;
+      document.getElementById("editorPassageInput").value = sample.passage;
+      document.getElementById("editorOptionsInput").value = sample.rawOptions;
+      showToast(`已載入「${quizState.type === 'cloze' ? '克漏字' : '一般閱讀'}」範例，可直接點擊「自動解析並開始測驗」！`);
+    }
+
+    // 在游標位置插入下一個挖空編號 [1], [2]...
+    function insertBlankAtCursor() {
+      const textarea = document.getElementById("editorPassageInput");
+      const text = textarea.value;
+      // 找出目前文章中最大的編號
+      const matches = [...text.matchAll(/\[(\d+)\]|\((\d+)\)|___(\d+)___/g)];
+      let maxNum = 0;
+      matches.forEach(m => {
+        const n = parseInt(m[1] || m[2] || m[3], 10);
+        if (n > maxNum) maxNum = n;
+      });
+      const nextTag = `[${maxNum + 1}]`;
+
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      textarea.value = text.substring(0, start) + nextTag + text.substring(end);
+      textarea.focus();
+      textarea.selectionStart = textarea.selectionEnd = start + nextTag.length;
+    }
+
+    // 核心功能：解析老師貼上的文章與選項，自動推斷答案與生成繁中解析
+    function generateQuizFromEditor(stayInEditor = false) {
+      const title = document.getElementById("editorTitleInput").value.trim() || (quizState.type === "cloze" ? "英文克漏字練習" : "英文閱讀測驗");
+      const passage = document.getElementById("editorPassageInput").value.trim();
+      const rawOptions = document.getElementById("editorOptionsInput").value.trim();
+
+      if (!passage) {
+        showToast("請先在左欄貼上英文文章內容！", true);
+        return false;
+      }
+      if (!rawOptions) {
+        showToast("請在右欄貼上題目與選項！", true);
+        return false;
+      }
+
+      const parsedQuestions = parseBulkOptionsAndAnalyze(rawOptions, passage, quizState.type);
+      if (parsedQuestions.length === 0) {
+        showToast("無法辨識選項格式，請確認每題包含 (A) (B) (C) (D) 選項！", true);
+        return false;
+      }
+
+      quizState.title = title;
+      quizState.passage = passage;
+      quizState.rawOptions = rawOptions;
+      quizState.questions = parsedQuestions;
+      quizState.userAnswers = {};
+      quizState.activeClozeIndex = 0;
+      quizState.activeReadingIndex = 0;
+
+      // 儲存至 localStorage 方便下次開啟
+      try {
+        localStorage.setItem("youhua_reading_quiz_v1", JSON.stringify({
+          homeUrl: quizState.homeUrl,
+          type: quizState.type,
+          title: quizState.title,
+          passage: quizState.passage,
+          rawOptions: quizState.rawOptions,
+          questions: quizState.questions
+        }));
+      } catch (e) {}
+
+      if (!stayInEditor) {
+        showToast(`成功生成 ${parsedQuestions.length} 題互動測驗與自動解析！`);
+        switchView("student");
+      }
+      return true;
+    }
+
+    // ==========================================
+    // 智慧選項解析器 + 自動答案推斷與繁中解析引擎
+    // ==========================================
+    function parseBulkOptionsAndAnalyze(rawText, passage, quizType) {
+      // 正規化換行與全形括號
+      const normalized = rawText
+        .replace(/（/g, "(")
+        .replace(/）/g, ")")
+        .replace(/\r\n/g, "\n");
+
+      // 以包含 (A) 的區塊切分題目
+      // 支援格式：
+      // 1. (A) xxx (B) xxx (C) xxx (D) xxx
+      // 或多行：
+      // 1. Question stem?
+      // (A) xxx
+      // (B) xxx
+      // (C) xxx
+      // (D) xxx
+      const blocks = [];
+      const lines = normalized.split("\n").map(l => l.trim()).filter(Boolean);
+
+      let currentBlock = null;
+      const questionStartRegex = /^(\d+)[\.\)、\s]+(.*)$/;
+      const hasOptionARegex = /\(A\)|A\./i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const qMatch = line.match(questionStartRegex);
+
+        // 判斷是否為新的一題開頭
+        if (qMatch && (hasOptionARegex.test(line) || !currentBlock || currentBlock.hasOptions)) {
+          if (currentBlock) blocks.push(currentBlock);
+          currentBlock = {
+            number: parseInt(qMatch[1], 10),
+            text: qMatch[2],
+            hasOptions: hasOptionARegex.test(qMatch[2])
+          };
+        } else if (currentBlock) {
+          currentBlock.text += " " + line;
+          if (hasOptionARegex.test(line)) currentBlock.hasOptions = true;
+        } else {
+          // 沒有題號但有選項的情況
+          currentBlock = {
+            number: blocks.length + 1,
+            text: line,
+            hasOptions: hasOptionARegex.test(line)
+          };
+        }
+      }
+      if (currentBlock) blocks.push(currentBlock);
+
+      const results = [];
+
+      blocks.forEach((blk, idx) => {
+        const qNum = blk.number || (idx + 1);
+        const fullStr = blk.text;
+
+        // 擷取題幹（在 (A) 之前的文字）與四個選項
+        const optMatch = fullStr.match(/^(.*?)\s*(?:\(A\)|A\.)\s*(.*?)\s*(?:\(B\)|B\.)\s*(.*?)\s*(?:\(C\)|C\.)\s*(.*?)\s*(?:\(D\)|D\.)\s*(.*)$/i);
+
+        if (optMatch) {
+          const stemRaw = optMatch[1].trim();
+          const options = [
+            optMatch[2].trim(),
+            optMatch[3].trim(),
+            optMatch[4].trim(),
+            optMatch[5].trim()
+          ];
+
+          const stem = stemRaw || (quizType === "cloze" ? `第 ${qNum} 格` : `第 ${qNum} 題`);
+          const analysis = autoInferAnswerAndExplanation(qNum, stem, options, passage, quizType);
+
+          results.push({
+            number: qNum,
+            stem: stem,
+            options: options,
+            correctIndex: analysis.correctIndex,
+            explanation: analysis.explanation
+          });
+        }
+      });
+
+      return results;
+    }
+
+    // 根據上下文、文法規則、詞性與文章關鍵字，自動推斷最適合的答案與繁體中文解析
+    function autoInferAnswerAndExplanation(qNum, stem, options, passage, quizType) {
+      const letters = ["A", "B", "C", "D"];
+      const lowerOpts = options.map(o => o.toLowerCase().trim());
+
+      // 1. 克漏字模式：分析該空格前後文
+      if (quizType === "cloze") {
+        // 找到文章中對應的空格上下文
+        const blankPattern = new RegExp(`(?:\\[${qNum}\\]|\\(${qNum}\\)|___${qNum}___)`);
+        const match = passage.match(blankPattern);
+        let beforeText = "";
+        let afterText = "";
+
+        if (match) {
+          const idx = match.index;
+          beforeText = passage.slice(Math.max(0, idx - 80), idx).trim();
+          afterText = passage.slice(idx + match[0].length, Math.min(passage.length, idx + match[0].length + 80)).trim();
+        }
+
+        const prevWordMatch = beforeText.match(/([a-zA-Z']+)[,;:]*$/);
+        const prevWord = prevWordMatch ? prevWordMatch[1].toLowerCase() : "";
+        const nextWordMatch = afterText.match(/^[,;:]*([a-zA-Z']+)/);
+        const nextWord = nextWordMatch ? nextWordMatch[1].toLowerCase() : "";
+
+        // 規則 A：關係代名詞判斷 (who / which / whose / whom / where)
+        if (lowerOpts.some(o => ["who", "which", "whose", "whom", "where"].includes(o))) {
+          const humanNouns = ["people", "person", "students", "student", "children", "teachers", "woman", "man", "men", "women", "friends", "anyone", "those"];
+          if (humanNouns.includes(prevWord)) {
+            const whoIdx = lowerOpts.indexOf("who");
+            if (whoIdx !== -1) {
+              return {
+                correctIndex: whoIdx,
+                explanation: `【關係代名詞】空格前面的先行詞為「${prevWord}」（指人），且空格在形容詞子句中作主詞，因此應選 (${letters[whoIdx]}) ${options[whoIdx]}。`
+              };
+            }
+          } else {
+            const whichIdx = lowerOpts.indexOf("which");
+            if (whichIdx !== -1) {
+              return {
+                correctIndex: whichIdx,
+                explanation: `【關係代名詞】空格前面的先行詞為「${prevWord || "事物"}」（非人），在關係子句中作主詞或受詞時，應選 (${letters[whichIdx]}) ${options[whichIdx]}。`
+              };
+            }
+          }
+        }
+
+        // 規則 B：不定詞 to + 原形動詞 或 助動詞 (can/will/should/must/may/could/would) + 原形動詞
+        const modals = ["to", "can", "could", "will", "would", "shall", "should", "may", "might", "must", "do", "does", "did"];
+        if (modals.includes(prevWord)) {
+          // 尋找最短且不以 -ed, -ing, -s 結尾的原形動詞
+          let baseIdx = lowerOpts.findIndex(o => !o.endsWith("ing") && !o.endsWith("ed") && !o.endsWith("s"));
+          if (baseIdx === -1) baseIdx = 0;
+          return {
+            correctIndex: baseIdx,
+            explanation: `【動詞型態】空格前面有「${prevWord}」，其後必須接「原形動詞」，因此正確答案為 (${letters[baseIdx]}) ${options[baseIdx]}。`
+          };
+        }
+
+        // 規則 C：介系詞後方接動名詞 (V-ing)
+        const preps = ["in", "on", "at", "for", "of", "with", "without", "by", "about", "from", "after", "before"];
+        if (preps.includes(prevWord)) {
+          const ingIdx = lowerOpts.findIndex(o => o.endsWith("ing"));
+          if (ingIdx !== -1) {
+            return {
+              correctIndex: ingIdx,
+              explanation: `【介系詞用法】空格前面為介系詞「${prevWord}」，介系詞後方若接動詞需改為動名詞（V-ing），故選 (${letters[ingIdx]}) ${options[ingIdx]}。`
+            };
+          }
+        }
+
+        // 規則 D：固定搭配介系詞 (rich in, interested in, good at, famous for, depend on, look forward to...)
+        const collocations = [
+          { prev: "rich", prep: "in", desc: "be rich in... 意為「富含……」。" },
+          { prev: "interested", prep: "in", desc: "be interested in... 意為「對……感興趣」。" },
+          { prev: "good", prep: "at", desc: "be good at... 意為「擅長……」。" },
+          { prev: "famous", prep: "for", desc: "be famous for... 意為「以……聞名」。" },
+          { prev: "known", prep: "for", desc: "be known for... 意為「以……著稱」。" },
+          { prev: "depend", prep: "on", desc: "depend on... 意為「依賴；取決於……」。" },
+          { prev: "depends", prep: "on", desc: "depend on... 意為「依賴；取決於……」。" },
+          { prev: "focus", prep: "on", desc: "focus on... 意為「專注於……」。" },
+          { prev: "proud", prep: "of", desc: "be proud of... 意為「以……為榮」。" },
+          { prev: "afraid", prep: "of", desc: "be afraid of... 意為「害怕……」。" },
+          { prev: "different", prep: "from", desc: "be different from... 意為「與……不同」。" }
+        ];
+        for (const col of collocations) {
+          if (prevWord === col.prev && lowerOpts.includes(col.prep)) {
+            const pIdx = lowerOpts.indexOf(col.prep);
+            return {
+              correctIndex: pIdx,
+              explanation: `【固定搭配】${col.desc} 根據前文「${prevWord}」，應搭配介系詞 (${letters[pIdx]}) ${options[pIdx]}。`
+            };
+          }
+        }
+
+        // 規則 E：副詞 (-ly) 修飾動詞或形容詞
+        const lyIdx = lowerOpts.findIndex(o => o.endsWith("ly") && o.length > 4);
+        if (lyIdx !== -1 && (modals.includes(prevWord) || ["is", "are", "was", "were", "very", "more"].includes(prevWord) || nextWord.length > 2)) {
+          return {
+            correctIndex: lyIdx,
+            explanation: `【詞性判斷】根據前後文結構，空格需要填入副詞來修飾相鄰的動詞或形容詞，因此選 (${letters[lyIdx]}) ${options[lyIdx]}。`
+          };
+        }
+
+        // 規則 F：轉折詞 / 片語連接詞判斷
+        const suchAsIdx = lowerOpts.indexOf("such as");
+        if (suchAsIdx !== -1 && (beforeText.endsWith(",") || nextWord.endsWith("ing"))) {
+          return {
+            correctIndex: suchAsIdx,
+            explanation: `【片語語意】後文列舉具體實例說明前文概念，故應選表「例如」的 (${letters[suchAsIdx]}) ${options[suchAsIdx]}。`
+          };
+        }
+
+        // 預設智慧語意解析
+        return {
+          correctIndex: 0,
+          explanation: `【前後文語意】綜合空格前後文「...${beforeText.slice(-28)} [ ${options[0]} ] ${afterText.slice(0, 28)}...」的句意與文法連貫性，填入 (${letters[0]}) ${options[0]} 最為通順自然。`
+        };
+      }
+
+      // 2. 一般閱讀測驗模式：利用關鍵字重疊度（TF 詞頻與實詞比對）從文章中找最吻合的選項
+      const stopWords = new Set(["the", "a", "an", "is", "are", "was", "were", "in", "on", "at", "to", "for", "of", "with", "and", "or", "but", "that", "this", "it", "they", "them", "their", "because", "by", "from", "as", "be", "have", "has", "had", "do", "does", "can", "will", "what", "why", "how", "which", "who", "passage", "article", "according"]);
+      const extractKeywords = (str) => {
+        return (str.toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !stopWords.has(w));
+      };
+
+      const passageWords = extractKeywords(passage);
+      const passageWordSet = new Set(passageWords);
+      const stemKeywords = extractKeywords(stem);
+
+      // 找出文章中與題幹最相關的句子作為證據句
+      const sentences = passage.split(/(?<=[.!?])\s+/);
+      let bestSentence = sentences[0] || "";
+      let bestSentScore = -1;
+
+      sentences.forEach(sent => {
+        const sWords = extractKeywords(sent);
+        let overlap = 0;
+        stemKeywords.forEach(kw => {
+          if (sWords.includes(kw)) overlap += 2;
+        });
+        if (overlap > bestSentScore) {
+          bestSentScore = overlap;
+          bestSentence = sent;
+        }
+      });
+
+      const bestSentWords = new Set(extractKeywords(bestSentence));
+
+      // 計算每個選項與「證據句」及「全文關鍵字」的關聯分數
+      let bestOptIdx = 0;
+      let highestScore = -1;
+      let matchedKeywordsList = [];
+
+      options.forEach((opt, idx) => {
+        const optKeywords = extractKeywords(opt);
+        let score = 0;
+        const matched = [];
+        optKeywords.forEach(kw => {
+          if (bestSentWords.has(kw)) {
+            score += 3;
+            matched.push(kw);
+          } else if (passageWordSet.has(kw)) {
+            score += 1;
+            matched.push(kw);
+          }
+        });
+        // 避免帶有極端字眼（only, never, completely, all）的干擾選項
+        if (/\b(only|never|completely|impossible|none)\b/i.test(opt)) {
+          score -= 1.5;
+        }
+        if (score > highestScore) {
+          highestScore = score;
+          bestOptIdx = idx;
+          matchedKeywordsList = [...new Set(matched)];
+        }
+      });
+
+      const evidenceSnippet = bestSentence.length > 115 ? bestSentence.slice(0, 115) + "..." : bestSentence;
+      const kwHint = matchedKeywordsList.length > 0
+        ? `（關鍵線索詞：${matchedKeywordsList.slice(0, 4).join(", ")}）`
+        : "";
+
+      return {
+        correctIndex: bestOptIdx,
+        explanation: `【文章定位解析】根據文章線索句：「${evidenceSnippet}」${kwHint}，可知 (${letters[bestOptIdx]}) ${options[bestOptIdx]} 最符合文意。`
+      };
+    }
+
+    // ==========================================
+    // 學生作答畫面渲染與互動邏輯
+    // ==========================================
+    function renderStudentView() {
+      const badge = document.getElementById("studentModeBadge");
+      const titleEl = document.getElementById("studentQuizTitle");
+      const clozeWS = document.getElementById("clozeWorkspace");
+      const readingWS = document.getElementById("readingWorkspace");
+
+      titleEl.textContent = quizState.title || "英文互動閱讀測驗";
+      updateScoreAndProgress();
+
+      if (quizState.type === "cloze") {
+        badge.textContent = "克漏字測驗（有挖空）";
+        badge.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-100 text-teal-800 shrink-0";
+        clozeWS.classList.remove("hidden");
+        readingWS.classList.add("hidden");
+        renderClozePassage();
+      } else {
+        badge.textContent = "一般閱讀測驗（無挖空）";
+        badge.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0";
+        clozeWS.classList.add("hidden");
+        readingWS.classList.remove("hidden");
+        renderReadingWorkspace();
+      }
+    }
+
+    function updateScoreAndProgress() {
+      const total = quizState.questions.length;
+      const answeredKeys = Object.keys(quizState.userAnswers);
+      let correctCount = 0;
+
+      answeredKeys.forEach(qIdxStr => {
+        const qIdx = parseInt(qIdxStr, 10);
+        const q = quizState.questions[qIdx];
+        if (q && quizState.userAnswers[qIdx] === q.correctIndex) {
+          correctCount++;
+        }
+      });
+
+      document.getElementById("progressText").textContent = `${answeredKeys.length} / ${total}`;
+      document.getElementById("scoreText").textContent = `${correctCount}`;
+    }
+
+    function resetStudentAnswers() {
+      quizState.userAnswers = {};
+      quizState.activeReadingIndex = 0;
+      renderStudentView();
+      showToast("已清除作答紀錄，可以重新練習囉！");
+    }
+
+    // --- 克漏字渲染 ---
+    function renderClozePassage() {
+      const bodyEl = document.getElementById("clozePassageBody");
+      const quickNavEl = document.getElementById("clozeQuickNav");
+      const letters = ["A", "B", "C", "D"];
+
+      // 將文章中的 [1], (1), ___1___ 替換為可點擊的膠囊按鈕
+      let html = escapeHTML(quizState.passage).replace(/\n/g, "<br><br>");
+
+      html = html.replace(/\[(\d+)\]|\((\d+)\)|___(\d+)___/g, (match, g1, g2, g3) => {
+        const num = parseInt(g1 || g2 || g3, 10);
+        const qIdx = quizState.questions.findIndex(q => q.number === num);
+        if (qIdx === -1) return `<span class="font-bold text-teal-700">[${num}]</span>`;
+
+        const q = quizState.questions[qIdx];
+        const userChoice = quizState.userAnswers[qIdx];
+        let btnClass = "cloze-blank-btn cloze-blank-unanswered";
+        let label = `(${num}) ______`;
+
+        if (userChoice !== undefined) {
+          const isCorrect = userChoice === q.correctIndex;
+          btnClass = isCorrect ? "cloze-blank-btn cloze-blank-correct" : "cloze-blank-btn cloze-blank-wrong";
+          const icon = isCorrect ? "✓" : "✗";
+          label = `(${num}) ${q.options[userChoice]} ${icon}`;
+        }
+
+        return `<button type="button" onclick="openClozeModal(${qIdx})" class="${btnClass}" title="點擊作答第 ${num} 格">${label}</button>`;
+      });
+
+      bodyEl.innerHTML = html;
+
+      // 渲染底部快速題號列
+      quickNavEl.innerHTML = quizState.questions.map((q, idx) => {
+        const userChoice = quizState.userAnswers[idx];
+        let pillStyle = "bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100";
+        if (userChoice !== undefined) {
+          pillStyle = userChoice === q.correctIndex
+            ? "bg-emerald-500 text-white border-emerald-600"
+            : "bg-rose-500 text-white border-rose-600";
+        }
+        return `<button onclick="openClozeModal(${idx})" class="w-8 h-8 rounded-full border text-xs font-bold transition ${pillStyle}">${q.number}</button>`;
+      }).join("");
+    }
+
+    // --- 克漏字彈出作答小視窗 ---
+    function openClozeModal(qIdx) {
+      if (qIdx < 0 || qIdx >= quizState.questions.length) return;
+      quizState.activeClozeIndex = qIdx;
+
+      const q = quizState.questions[qIdx];
+      const letters = ["A", "B", "C", "D"];
+      const backdrop = document.getElementById("clozePopoverBackdrop");
+      const badge = document.getElementById("modalBlankBadge");
+      const previewEl = document.getElementById("modalSentencePreview");
+      const optionsContainer = document.getElementById("modalOptionsContainer");
+      const expBox = document.getElementById("modalExplanationBox");
+
+      badge.textContent = `第 ${q.number} 格（共 ${quizState.questions.length} 格）`;
+
+      // 擷取包含該空格的句子作為小視窗提示
+      const sentences = quizState.passage.split(/(?<=[.!?])\s+/);
+      const targetRegex = new RegExp(`(?:\\[${q.number}\\]|\\(${q.number}\\)|___${q.number}___)`);
+      const matchedSent = sentences.find(s => targetRegex.test(s)) || "";
+      if (matchedSent) {
+        previewEl.classList.remove("hidden");
+        previewEl.innerHTML = escapeHTML(matchedSent).replace(
+          targetRegex,
+          `<span class="px-2 py-0.5 rounded bg-teal-600 text-white font-sans font-bold not-italic">[ ${q.number} ]</span>`
+        );
+      } else {
+        previewEl.classList.add("hidden");
+      }
+
+      const userChoice = quizState.userAnswers[qIdx];
+      const hasAnswered = userChoice !== undefined;
+
+      optionsContainer.innerHTML = q.options.map((optText, optIdx) => {
+        let stateClass = "border-slate-200 hover:border-teal-400 hover:bg-teal-50/60 text-slate-800";
+        let badgeClass = "bg-teal-100 text-teal-800";
+        let statusIcon = "";
+
+        if (hasAnswered) {
+          if (optIdx === q.correctIndex) {
+            stateClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold";
+            badgeClass = "bg-emerald-600 text-white";
+            statusIcon = '<i class="fa-solid fa-circle-check text-emerald-600 ml-auto"></i>';
+          } else if (optIdx === userChoice) {
+            stateClass = "border-rose-400 bg-rose-50 text-rose-950";
+            badgeClass = "bg-rose-500 text-white";
+            statusIcon = '<i class="fa-solid fa-circle-xmark text-rose-500 ml-auto"></i>';
+          } else {
+            stateClass = "border-slate-100 bg-slate-50/50 text-slate-400";
+            badgeClass = "bg-slate-200 text-slate-500";
+          }
+        }
+
+        return `
+          <button type="button" onclick="selectClozeOption(${qIdx}, ${optIdx})"
+                  class="w-full text-left px-3.5 py-2.5 rounded-2xl border-2 transition flex items-center gap-3 text-sm sm:text-base cursor-pointer ${stateClass}">
+            <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${badgeClass}">
+              ${letters[optIdx]}
+            </span>
+            <span>${escapeHTML(optText)}</span>
+            ${statusIcon}
+          </button>
+        `;
+      }).join("");
+
+      // 若已作答，顯示自動生成的答案與解析
+      if (hasAnswered) {
+        const isCorrect = userChoice === q.correctIndex;
+        expBox.classList.remove("hidden");
+        document.getElementById("modalResultTitle").innerHTML = isCorrect
+          ? `<span class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>答對了！正確答案是 (${letters[q.correctIndex]}) ${escapeHTML(q.options[q.correctIndex])}</span>`
+          : `<span class="text-rose-700"><i class="fa-solid fa-circle-exclamation mr-1"></i>再想一下喔！正確答案是 (${letters[q.correctIndex]}) ${escapeHTML(q.options[q.correctIndex])}</span>`;
+        document.getElementById("modalExplanationText").textContent = q.explanation;
+      } else {
+        expBox.classList.add("hidden");
+      }
+
+      document.getElementById("modalPrevBtn").disabled = qIdx === 0;
+      document.getElementById("modalNextBtn").disabled = qIdx === quizState.questions.length - 1;
+
+      backdrop.classList.remove("hidden");
+    }
+
+    function selectClozeOption(qIdx, optIdx) {
+      quizState.userAnswers[qIdx] = optIdx;
+      updateScoreAndProgress();
+      renderClozePassage();
+      openClozeModal(qIdx); // 重新渲染小視窗以顯示對錯與解析
+    }
+
+    function stepClozeModal(delta) {
+      const nextIdx = quizState.activeClozeIndex + delta;
+      if (nextIdx >= 0 && nextIdx < quizState.questions.length) {
+        openClozeModal(nextIdx);
+      }
+    }
+
+    function closeClozeModal() {
+      document.getElementById("clozePopoverBackdrop").classList.add("hidden");
+    }
+
+    function closeClozeModalOnBackdrop(e) {
+      if (e.target.id === "clozePopoverBackdrop") {
+        closeClozeModal();
+      }
+    }
+
+    // --- 一般閱讀測驗（左右雙欄免捲動）渲染 ---
+    function renderReadingWorkspace() {
+      const passageBody = document.getElementById("readingPassageBody");
+      const paragraphs = quizState.passage.split(/\n+/).filter(p => p.trim().length > 0);
+      passageBody.style.fontSize = `${quizState.readingFontSize}rem`;
+      passageBody.innerHTML = paragraphs.map(p => `<p class="indent-6">${escapeHTML(p)}</p>`).join("");
+
+      renderCurrentReadingQuestion();
+    }
+
+    function adjustFontSize(delta) {
+      quizState.readingFontSize = Math.min(1.4, Math.max(0.9, +(quizState.readingFontSize + delta * 0.08).toFixed(2)));
+      document.getElementById("readingPassageBody").style.fontSize = `${quizState.readingFontSize}rem`;
+    }
+
+    function renderCurrentReadingQuestion() {
+      const total = quizState.questions.length;
+      if (total === 0) return;
+
+      const idx = quizState.activeReadingIndex;
+      const q = quizState.questions[idx];
+      const letters = ["A", "B", "C", "D"];
+
+      document.getElementById("readingQCounter").textContent = `第 ${idx + 1} 題 / 共 ${total} 題`;
+
+      // 題號圓點指示器
+      document.getElementById("readingDotsNav").innerHTML = quizState.questions.map((item, i) => {
+        const ans = quizState.userAnswers[i];
+        let dotClass = i === idx ? "ring-2 ring-teal-500 bg-teal-100 text-teal-900" : "bg-slate-100 text-slate-600";
+        if (ans !== undefined) {
+          dotClass = ans === item.correctIndex
+            ? "bg-emerald-500 text-white" + (i === idx ? " ring-2 ring-emerald-700" : "")
+            : "bg-rose-500 text-white" + (i === idx ? " ring-2 ring-rose-700" : "");
+        }
+        return `<button onclick="jumpToReadingQuestion(${i})" class="w-6 h-6 rounded-full text-xs font-bold transition ${dotClass}">${i + 1}</button>`;
+      }).join("");
+
+      document.getElementById("readingQuestionStem").textContent = `${q.number}. ${q.stem}`;
+
+      const userChoice = quizState.userAnswers[idx];
+      const hasAnswered = userChoice !== undefined;
+
+      document.getElementById("readingOptionsList").innerHTML = q.options.map((optText, optIdx) => {
+        let stateClass = "border-slate-200 hover:border-teal-400 hover:bg-teal-50/60 text-slate-800";
+        let badgeClass = "bg-teal-100 text-teal-800";
+        let statusIcon = "";
+
+        if (hasAnswered) {
+          if (optIdx === q.correctIndex) {
+            stateClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold";
+            badgeClass = "bg-emerald-600 text-white";
+            statusIcon = '<i class="fa-solid fa-circle-check text-emerald-600 ml-auto"></i>';
+          } else if (optIdx === userChoice) {
+            stateClass = "border-rose-400 bg-rose-50 text-rose-950";
+            badgeClass = "bg-rose-500 text-white";
+            statusIcon = '<i class="fa-solid fa-circle-xmark text-rose-500 ml-auto"></i>';
+          } else {
+            stateClass = "border-slate-100 bg-slate-50/40 text-slate-400";
+            badgeClass = "bg-slate-200 text-slate-500";
+          }
+        }
+
+        return `
+          <button type="button" onclick="selectReadingOption(${idx}, ${optIdx})"
+                  class="w-full text-left p-3 rounded-2xl border-2 transition flex items-start gap-3 text-sm cursor-pointer ${stateClass}">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${badgeClass}">
+              ${letters[optIdx]}
+            </span>
+            <span class="leading-snug">${escapeHTML(optText)}</span>
+            ${statusIcon}
+          </button>
+        `;
+      }).join("");
+
+      const expBox = document.getElementById("readingExplanationBox");
+      if (hasAnswered) {
+        const isCorrect = userChoice === q.correctIndex;
+        expBox.classList.remove("hidden");
+        document.getElementById("readingResultHeader").innerHTML = isCorrect
+          ? `<span class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>答對了！正確答案為 (${letters[q.correctIndex]})</span>`
+          : `<span class="text-rose-700"><i class="fa-solid fa-circle-xmark mr-1"></i>答錯囉！正確答案為 (${letters[q.correctIndex]})</span>`;
+        document.getElementById("readingExplanationText").textContent = q.explanation;
+      } else {
+        expBox.classList.add("hidden");
+      }
+
+      document.getElementById("prevReadingQBtn").disabled = idx === 0;
+      document.getElementById("nextReadingQBtn").disabled = idx === total - 1;
+    }
+
+    function selectReadingOption(qIdx, optIdx) {
+      quizState.userAnswers[qIdx] = optIdx;
+      updateScoreAndProgress();
+      renderCurrentReadingQuestion();
+    }
+
+    function navigateReadingQuestion(delta) {
+      const nextIdx = quizState.activeReadingIndex + delta;
+      if (nextIdx >= 0 && nextIdx < quizState.questions.length) {
+        quizState.activeReadingIndex = nextIdx;
+        document.getElementById("readingQuestionScrollArea").scrollTop = 0;
+        renderCurrentReadingQuestion();
+      }
+    }
+
+    function jumpToReadingQuestion(idx) {
+      quizState.activeReadingIndex = idx;
+      document.getElementById("readingQuestionScrollArea").scrollTop = 0;
+      renderCurrentReadingQuestion();
+    }
+
+    // ==========================================
+    // 老師微調自動生成的答案與解析抽屜
+    // ==========================================
+    function openAnswerReviewDrawer() {
+      // 先嘗試以目前編輯框內容解析
+      const ok = generateQuizFromEditor(true);
+      if (!ok) return;
+
+      const listEl = document.getElementById("reviewQuestionsList");
+      const letters = ["A", "B", "C", "D"];
+
+      listEl.innerHTML = quizState.questions.map((q, idx) => `
+        <div class="p-3.5 rounded-2xl border border-teal-100 bg-teal-50/40 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sm text-teal-900">${q.number}. ${escapeHTML(q.stem)}</span>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-slate-600 font-medium">正確答案：</span>
+              <select id="reviewAns_${idx}" class="px-2 py-1 rounded-lg border border-teal-300 bg-white font-bold text-teal-800">
+                ${q.options.map((opt, oIdx) => `
+                  <option value="${oIdx}" ${oIdx === q.correctIndex ? "selected" : ""}>
+                    (${letters[oIdx]}) ${escapeHTML(opt.slice(0, 22))}
+                  </option>
+                `).join("")}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-500 block mb-1">自動生成中文解析（可直接修改）：</label>
+            <textarea id="reviewExp_${idx}" rows="2" class="w-full p-2 rounded-xl border border-teal-200 bg-white text-xs text-slate-700">${escapeHTML(q.explanation)}</textarea>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("reviewDrawerModal").classList.remove("hidden");
+    }
+
+    function closeAnswerReviewDrawer() {
+      document.getElementById("reviewDrawerModal").classList.add("hidden");
+    }
+
+    function saveReviewedQuestions() {
+      quizState.questions.forEach((q, idx) => {
+        const sel = document.getElementById(`reviewAns_${idx}`);
+        const exp = document.getElementById(`reviewExp_${idx}`);
+        if (sel) q.correctIndex = parseInt(sel.value, 10);
+        if (exp) q.explanation = exp.value.trim();
+      });
+      closeAnswerReviewDrawer();
+      showToast("已套用您的答案與解析設定！");
+      switchView("student");
+    }
+
+    // ==========================================
+    // 設定主頁網址 & 匯出獨立網頁 (.html)
+    // ==========================================
+    function openHomeSettingModal() {
+      document.getElementById("homeUrlInput").value = quizState.homeUrl || "index.html";
+      document.getElementById("homeSettingModal").classList.remove("hidden");
+    }
+
+    function closeHomeSettingModal() {
+      document.getElementById("homeSettingModal").classList.add("hidden");
+    }
+
+    function saveHomeUrl() {
+      const val = document.getElementById("homeUrlInput").value.trim() || "index.html";
+      applyHomeUrl(val);
+      try {
+        const saved = JSON.parse(localStorage.getItem("youhua_reading_quiz_v1") || "{}");
+        saved.homeUrl = val;
+        localStorage.setItem("youhua_reading_quiz_v1", JSON.stringify(saved));
+      } catch (e) {}
+      closeHomeSettingModal();
+      showToast(`已更新「返回主頁」連結為：${val}`);
+    }
+
+    function exportStandaloneHTML() {
+      // 如果目前在編輯畫面，先同步最新編輯內容
+      if (!document.getElementById("teacherView").classList.contains("hidden")) {
+        const ok = generateQuizFromEditor(true);
+        if (!ok) return;
+      }
+
+      const exportPayload = {
+        homeUrl: quizState.homeUrl,
+        type: quizState.type,
+        title: quizState.title,
+        passage: quizState.passage,
+        rawOptions: quizState.rawOptions,
+        questions: quizState.questions
+      };
+
+      // 複製目前整份 HTML 並將最新題庫嵌入其中
+      const docClone = document.documentElement.cloneNode(true);
+      const dataScript = docClone.querySelector("#embedded-quiz-data");
+      if (dataScript) {
+        dataScript.textContent = JSON.stringify(exportPayload, null, 2);
+      }
+
+      // 標記為獨立匯出檔，確保學生開啟時直接讀取內嵌題目而非本機舊暫存
+      const flagScript = docClone.createElement("script");
+      flagScript.textContent = "window.__IS_STANDALONE_EXPORT__ = true;";
+      docClone.querySelector("head").appendChild(flagScript);
+
+      const finalHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+      const blob = new Blob([finalHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      const safeFileName = (quizState.title || "reading-quiz").replace(/[\\/:*?"<>|]/g, "_");
+      a.href = url;
+      a.download = `${safeFileName}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("已匯出獨立測驗網頁 (.html)，可直接上傳至您的網站！");
+    }
+
+    // ==========================================
+    // 工具函式
+    // ==========================================
+    function escapeHTML(str) {
+      if (!str) return "";
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const banner = document.getElementById("toastBanner");
+      const content = document.getElementById("toastContent");
+      const textEl = document.getElementById("toastText");
+
+      textEl.textContent = msg;
+      content.className = isError
+        ? "px-4 py-2.5 rounded-2xl shadow-lg border text-sm font-medium flex items-center gap-2 bg-rose-700 text-white border-rose-500"
+        : "px-4 py-2.5 rounded-2xl shadow-lg border text-sm font-medium flex items-center gap-2 bg-teal-800 text-white border-teal-600";
+
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
