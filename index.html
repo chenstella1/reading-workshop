@@ -65,7 +65,20 @@
     .animate-pop-in {
       animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    /* 挖空膠囊按鈕樣式 */
+    .dict-word {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0 1px;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .dict-word:hover {
+      background-color: #fef08a;
+      color: #0f766e;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-decoration-color: #0d9488;
+      text-underline-offset: 4px;
+    }
     .cloze-blank-btn {
       display: inline-flex;
       align-items: center;
@@ -186,29 +199,35 @@
         </div>
       </div>
 
-      <!-- 右側：模式切換、匯出功能與帳號狀態 -->
+      <!-- 右側：功能分頁切換 + 匯出 Word + 登出 -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div id="roleViewSwitcher" class="bg-teal-900/40 p-1 rounded-xl flex items-center border border-white/15">
+        <div class="bg-teal-900/40 p-1 rounded-xl flex items-center border border-white/15">
           <button id="tabStudentBtn" onclick="switchView('student')"
-                  class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm cursor-pointer">
+                  class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm cursor-pointer">
             <i class="fa-solid fa-pen-to-square"></i>
-            <span>學生測驗</span>
+            <span>閱讀測驗</span>
           </button>
-          <button id="tabTeacherBtn" onclick="switchView('teacher')"
-                  class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white cursor-pointer">
-            <i class="fa-solid fa-folder-plus"></i>
-            <span>出題與題庫</span>
+          <button id="tabVocabBtn" onclick="switchView('vocab')"
+                  class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white cursor-pointer">
+            <i class="fa-solid fa-bookmark"></i>
+            <span>我的單字庫</span>
+            <span id="navVocabCountBadge" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-teal-950 text-[10px] font-extrabold">0</span>
+          </button>
+          <button id="tabTeacherBtn" onclick="openNewArticleEditorView()"
+                  class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white cursor-pointer">
+            <i class="fa-solid fa-file-circle-plus"></i>
+            <span>新增編輯文章</span>
           </button>
         </div>
 
-        <button id="exportHtmlBtn" onclick="exportStandaloneHTML()" title="將全部已儲存題庫匯出成獨立網頁檔案"
+        <button id="exportWordBtn" onclick="openWordExportModal()" title="匯出成 Word 考卷檔案（含題目頁與解答解析頁）"
                 class="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-teal-950 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm shadow-sm transition cursor-pointer">
-          <i class="fa-solid fa-file-export"></i>
-          <span class="hidden md:inline">匯出獨立網頁</span>
+          <i class="fa-solid fa-file-word"></i>
+          <span class="hidden md:inline">匯出 Word 檔</span>
         </button>
 
         <div class="flex items-center gap-1.5 bg-teal-950/35 px-2.5 py-1.5 rounded-xl border border-white/15 text-xs">
-          <span id="currentUserBadge" class="hidden xl:inline font-medium text-teal-100 max-w-[140px] truncate"></span>
+          <span id="currentUserBadge" class="hidden xl:inline font-medium text-teal-100 max-w-[130px] truncate"></span>
           <button onclick="handleLogout()" title="登出切換帳號"
                   class="text-white/90 hover:text-amber-300 font-semibold flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-right-from-bracket"></i>
@@ -228,7 +247,7 @@
   </div>
 
   <!-- =========================================================
-       視圖一：學生作答區
+       視圖一：學生閱讀測驗作答區
   ========================================================= -->
   <main id="studentView" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-col overflow-hidden">
     <!-- 學生選題表單與進度列 -->
@@ -258,9 +277,20 @@
                   class="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-none truncate cursor-pointer">
           </select>
         </div>
+
+        <button id="studentQuickEditCurrentBtn" type="button" onclick="editCurrentStudentArticleInTeacherView()"
+                class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition cursor-pointer"
+                title="在管理介面編輯目前這篇文章">
+          <i class="fa-solid fa-pen"></i>
+          <span>編輯本篇</span>
+        </button>
       </div>
 
       <div class="flex items-center justify-between lg:justify-end gap-2 shrink-0">
+        <span class="hidden xl:inline-flex items-center gap-1 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg font-medium">
+          <i class="fa-solid fa-spell-check"></i> 點擊文章單字可查小字典
+        </span>
+
         <span id="studentModeBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-100 text-teal-800 shrink-0">
           克漏字
         </span>
@@ -290,31 +320,29 @@
         </button>
       </div>
 
-      <!-- 文章內容區（完全依照貼上的文字斷行呈現） -->
       <div id="clozePassageContainer" class="flex-1 overflow-y-auto custom-scroll pr-1 flex items-start py-2">
         <div id="clozePassageBody" class="text-base sm:text-lg md:text-[1.12rem] leading-[2.05] text-slate-800 font-serif tracking-wide w-full">
         </div>
       </div>
 
-      <!-- 底部快速題號導覽列 -->
       <div class="pt-2.5 mt-2 border-t border-teal-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5 flex-wrap" id="clozeQuickNav"></div>
         <div class="text-xs text-teal-700">
-          <i class="fa-solid fa-hand-pointer mr-1"></i>直接點擊文章中的<strong>編號空格</strong>即可彈出小視窗作答與看解析
+          <i class="fa-solid fa-hand-pointer mr-1"></i>點<strong>編號空格</strong>可作答；點<strong>文章英文單字</strong>可開啟小字典並存入單字庫
         </div>
       </div>
     </div>
 
     <!-- 模式 B：一般閱讀測驗（無挖空） -->
     <div id="readingWorkspace" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 overflow-hidden">
-      <!-- 左欄：文章閱讀區（完全依照貼上的文字斷行呈現） -->
       <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-6 flex flex-col overflow-hidden h-[43vh] lg:h-full">
         <div class="flex items-center justify-between gap-2 border-b border-teal-50 pb-2 mb-3 shrink-0">
           <div class="flex items-center gap-2 min-w-0">
             <span id="readingLevelTag" class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-bold shrink-0">國中九年級</span>
             <h2 id="readingArticleHeading" class="text-sm sm:text-base font-bold text-slate-800 truncate">Urban Vertical Gardens</h2>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[11px] text-teal-600 hidden sm:inline mr-1"><i class="fa-solid fa-book-open"></i> 點單字查字典</span>
             <button onclick="adjustFontSize(-1)" class="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold cursor-pointer" title="縮小字體">A-</button>
             <button onclick="adjustFontSize(1)" class="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold cursor-pointer" title="放大字體">A+</button>
           </div>
@@ -325,7 +353,6 @@
         </div>
       </div>
 
-      <!-- 右欄：一題一題作答與即時解析區 -->
       <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-6 flex flex-col justify-between overflow-hidden h-[43vh] lg:h-full">
         <div class="flex-1 overflow-y-auto custom-scroll pr-1" id="readingQuestionScrollArea">
           <div class="flex items-center justify-between mb-3">
@@ -358,6 +385,328 @@
       </div>
     </div>
   </main>
+
+  <!-- =========================================================
+       視圖二：我的單字庫與單字三合一練習區 (英翻中 / 中翻英 / 拼字練習)
+  ========================================================= -->
+  <section id="vocabView" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-col overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-sm border border-teal-100 px-3 sm:px-4 py-2.5 mb-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="vocabModeListBtn" onclick="setVocabSubMode('list')"
+                class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-600 text-white shadow-sm cursor-pointer">
+          <i class="fa-solid fa-list-ul mr-1"></i>單字清單 (<span id="vocabListHeaderCount">0</span>)
+        </button>
+        <button id="vocabModeEnToZhBtn" onclick="setVocabSubMode('en2zh')"
+                class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer">
+          <i class="fa-solid fa-language mr-1"></i>英翻中測驗
+        </button>
+        <button id="vocabModeZhToEnBtn" onclick="setVocabSubMode('zh2en')"
+                class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer">
+          <i class="fa-solid fa-arrows-rotate mr-1"></i>中翻英測驗
+        </button>
+        <button id="vocabModeSpellBtn" onclick="setVocabSubMode('spelling')"
+                class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer">
+          <i class="fa-solid fa-keyboard mr-1"></i>拼字練習
+        </button>
+      </div>
+
+      <button onclick="openManualAddVocabModal()"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-plus"></i>手動新增單字
+      </button>
+    </div>
+
+    <div id="vocabListPanel" class="flex-1 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-6 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-teal-50 shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-teal-950">我的專屬單字庫</h2>
+          <p class="text-xs text-slate-500">在閱讀文章時點擊任何不懂的英文單字，即可查詢詞性與中文並一鍵收藏到此處。</p>
+        </div>
+        <div class="relative w-44 sm:w-60">
+          <input id="vocabSearchInput" type="text" oninput="renderVocabList()" placeholder="搜尋單字或中文..."
+                 class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-teal-50/60 border border-teal-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <i class="fa-solid fa-magnifying-glass text-teal-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+        </div>
+      </div>
+
+      <div id="vocabCardsGrid" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start pr-1"></div>
+    </div>
+
+    <div id="vocabPracticePanel" class="hidden flex-1 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 sm:p-6 flex flex-col justify-between overflow-y-auto custom-scroll"></div>
+  </section>
+
+  <!-- =========================================================
+       視圖三：管理者「新增編輯文章」管理介面
+  ========================================================= -->
+  <section id="teacherView" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-col overflow-y-auto lg:overflow-hidden">
+    <!-- 管理頂部列：新增編輯文章模式切換、分類、文體與儲存 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-teal-100 p-3 sm:px-4 mb-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="editorModeStatusBadge" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-sparkles text-emerald-600"></i>
+          <span id="editorModeStatusText">新增文章模式</span>
+        </span>
+
+        <button type="button" onclick="startNewBlankArticle()"
+                class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-plus-circle"></i>
+          <span>新增文章</span>
+        </button>
+
+        <div class="inline-flex rounded-xl bg-teal-50 p-1 border border-teal-200">
+          <button id="typeClozeBtn" onclick="setEditorQuizType('cloze')"
+                  class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-teal-600 text-white shadow-sm cursor-pointer">
+            <i class="fa-solid fa-puzzle-piece mr-1"></i>克漏字（有挖空）
+          </button>
+          <button id="typeReadingBtn" onclick="setEditorQuizType('reading')"
+                  class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-teal-700 hover:text-teal-900 cursor-pointer">
+            <i class="fa-solid fa-book-open mr-1"></i>一般閱讀（無挖空）
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-teal-50/80 px-2.5 py-1.5 rounded-xl border border-teal-200">
+          <span class="text-xs font-bold text-teal-800">分類：</span>
+          <select id="editorLevelSelect" onchange="toggleCustomLevelInput()"
+                  class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
+            <option value="國小高年級">國小高年級</option>
+            <option value="國中七年級">國中七年級</option>
+            <option value="國中八年級" selected>國中八年級</option>
+            <option value="國中九年級／會考">國中九年級／會考</option>
+            <option value="高中／學測">高中／學測</option>
+            <option value="全民英檢初級">全民英檢初級</option>
+            <option value="全民英檢中級">全民英檢中級</option>
+            <option value="__CUSTOM__">＋自訂分類...</option>
+          </select>
+          <input id="editorCustomLevelInput" type="text" placeholder="輸入分類名稱"
+                 class="hidden w-24 px-2 py-0.5 rounded bg-white border border-teal-300 text-xs font-semibold text-slate-800 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 ml-auto">
+        <button onclick="openLivePreviewModal()"
+                class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-eye text-teal-600"></i>
+          <span>即時預覽測驗</span>
+        </button>
+
+        <button onclick="openAnswerReviewDrawer()"
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-sliders text-teal-600"></i>
+          <span class="hidden sm:inline">檢查答案/解析</span>
+        </button>
+
+        <button onclick="saveCurrentArticleToLibrary()"
+                class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold px-4 py-1.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-floppy-disk"></i>
+          <span id="saveArticleSubmitLabel">發布並儲存新文章</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 三欄工作區：左欄文章編輯、中欄題目選項貼上、右欄已儲存文章列表 -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden min-h-[480px]">
+      <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 flex flex-col overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-teal-50 shrink-0">
+          <h3 class="font-bold text-teal-900 text-sm flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center">1</span>
+            文章內容與斷行排版
+          </h3>
+          <div id="clozeToolbar" class="flex items-center gap-1">
+            <button type="button" onclick="insertBlankAtCursor()"
+                    class="px-2.5 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-plus"></i> 插入挖空 [編號]
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-2 shrink-0 flex items-center gap-2">
+          <input id="editorTitleInput" type="text" placeholder="請輸入新文章標題（例如：Unit 3 Healthy Habits）"
+                 class="w-full px-3 py-1.5 rounded-xl bg-teal-50/50 border border-teal-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <textarea id="editorPassageInput"
+                  placeholder="請在此直接新增或貼上英文文章...&#10;系統將完全依照您貼上的換行與空行設計呈現！"
+                  class="flex-1 w-full p-3 rounded-2xl bg-slate-50/70 border border-teal-200/80 text-sm leading-relaxed text-slate-800 font-serif focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none custom-scroll"></textarea>
+
+        <p id="passageHelperTip" class="mt-1.5 text-[11px] text-teal-700 shrink-0">
+          <i class="fa-solid fa-circle-info mr-1"></i>支援 <code class="bg-teal-100 px-1 rounded">[1]</code>、<code class="bg-teal-100 px-1 rounded">(1)</code> 或 <code class="bg-teal-100 px-1 rounded">___1___</code> 格式，且完整保留您的斷行排版。
+        </p>
+      </div>
+
+      <div class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-teal-50 shrink-0">
+          <h3 class="font-bold text-teal-900 text-sm flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center">2</span>
+            題目與選項貼上欄
+          </h3>
+          <span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">
+            自動推斷答案＋解析
+          </span>
+        </div>
+
+        <textarea id="editorOptionsInput"
+                  placeholder="請將每題的題目與四個選項一起貼在這裡（無需附解答）！&#10;&#10;克漏字範例：&#10;1. (A) wake (B) wakes (C) waking (D) woke&#10;2. (A) in (B) on (C) at (D) for&#10;&#10;一般閱讀範例：&#10;1. What is the main idea?&#10;(A) Option A (B) Option B (C) Option C (D) Option D"
+                  class="flex-1 w-full p-3 rounded-2xl bg-slate-50/70 border border-teal-200/80 text-sm leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none custom-scroll"></textarea>
+
+        <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+          <span><i class="fa-solid fa-robot text-teal-600 mr-1"></i>點選「即時預覽」或「發布儲存」自動生成</span>
+          <button onclick="loadSampleTemplate()" class="text-teal-700 hover:underline font-semibold cursor-pointer">
+            載入範例文字
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-3 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-teal-50 shrink-0">
+          <h3 class="font-bold text-teal-900 text-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-books text-teal-600"></i>
+            已儲存文章 (<span id="libraryCountBadge">0</span>)
+          </h3>
+          <button type="button" onclick="startNewBlankArticle()" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">
+            ＋新增文章
+          </button>
+        </div>
+
+        <div id="savedLibraryList" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-0.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       彈窗：隨身小字典視窗（點擊文章單字彈出中文與詞性 + 存入單字庫）
+  ========================================================= -->
+  <div id="dictionaryModalBackdrop" class="fixed inset-0 bg-teal-950/35 backdrop-blur-[1px] z-50 hidden flex items-center justify-center p-4" onclick="closeDictModalOnBackdrop(event)">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border-2 border-teal-200 p-5 animate-pop-in relative">
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-teal-100">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="dictWordTitle" class="text-2xl font-bold text-teal-950 font-serif tracking-wide">word</h3>
+            <button type="button" onclick="speakCurrentDictWord()" title="聆聽發音"
+                    class="w-8 h-8 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <span id="dictWordSubtitle" class="text-[11px] text-slate-400">優華隨身小字典</span>
+        </div>
+        <button onclick="closeDictionaryModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div id="dictResultBody" class="py-4 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <span id="dictWordPos" class="px-2.5 py-0.5 rounded-lg bg-teal-600 text-white text-xs font-bold">n.</span>
+          <span class="text-xs text-slate-500">詞性與中文解釋</span>
+        </div>
+        <div id="dictWordMeaning" class="text-base font-bold text-slate-800 bg-teal-50/70 border border-teal-100 rounded-2xl p-3 leading-relaxed">
+          查詢中...
+        </div>
+        <div id="dictCustomEditWrap" class="pt-1">
+          <label class="text-[11px] text-slate-500 block mb-1">存入單字庫時的中文與詞性（可自由補充修改）：</label>
+          <div class="flex gap-1.5">
+            <input id="dictEditPosInput" type="text" placeholder="詞性 (如 v.)" class="w-20 px-2.5 py-1.5 rounded-xl border border-teal-200 text-xs font-bold text-teal-900 focus:outline-none" />
+            <input id="dictEditMeaningInput" type="text" placeholder="輸入中文解釋" class="flex-1 px-2.5 py-1.5 rounded-xl border border-teal-200 text-xs text-slate-800 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button onclick="closeDictionaryModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+          關閉
+        </button>
+        <button id="saveToVocabBtn" onclick="saveCurrentDictWordToBank()"
+                class="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-bookmark"></i>
+          <span>存入我的單字庫</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈窗：手動新增單字視窗
+  ========================================================= -->
+  <div id="manualVocabModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-xl border border-teal-100 animate-pop-in">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-teal-100">
+        <h3 class="font-bold text-teal-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-plus-circle text-teal-600"></i> 新增單字至我的單字庫
+        </h3>
+        <button onclick="closeManualAddVocabModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700 block mb-1">英文單字</label>
+          <input id="manualWordInput" type="text" placeholder="例如：accomplish" class="w-full px-3 py-2 rounded-xl border border-teal-200 text-sm font-serif focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">詞性</label>
+            <select id="manualPosInput" class="w-full px-2.5 py-2 rounded-xl border border-teal-200 text-sm bg-white focus:outline-none">
+              <option value="n.">n. 名詞</option>
+              <option value="v.">v. 動詞</option>
+              <option value="adj.">adj. 形容詞</option>
+              <option value="adv.">adv. 副詞</option>
+              <option value="prep.">prep. 介系詞</option>
+              <option value="conj.">conj. 連接詞</option>
+              <option value="phr.">phr. 片語</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="text-xs font-bold text-slate-700 block mb-1">中文解釋</label>
+            <input id="manualMeaningInput" type="text" placeholder="例如：完成、實現、達成" class="w-full px-3 py-2 rounded-xl border border-teal-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeManualAddVocabModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">取消</button>
+        <button onclick="submitManualVocab()" class="px-4 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold shadow-sm cursor-pointer">儲存單字</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       彈窗：匯出 Word 考卷選項視窗
+  ========================================================= -->
+  <div id="wordExportModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-xl border border-teal-100 animate-pop-in">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-teal-100">
+        <h3 class="font-bold text-teal-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-file-word text-blue-600"></i> 匯出 Word 考卷（雙頁設計）
+        </h3>
+        <button onclick="closeWordExportModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+        系統將自動排版為<strong>「第 1 頁：學生試題卷」</strong>與<strong>「第 2 頁：解答與逐題解析卷」</strong>，選項採橫向整齊排列，並附「優華數位英文」標頭。
+      </p>
+      <div class="space-y-2 mb-4">
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl border border-teal-200 bg-teal-50/50 cursor-pointer">
+          <input type="radio" name="wordExportScope" value="current" checked class="accent-teal-600" />
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-teal-950">僅匯出目前這一篇文章</div>
+            <div id="exportCurrentTitleHint" class="text-[11px] text-slate-500 truncate max-w-[290px]"></div>
+          </div>
+        </label>
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200 hover:border-teal-200 cursor-pointer">
+          <input type="radio" name="wordExportScope" value="all" class="accent-teal-600" />
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-slate-800">匯出全部題庫合輯（共 <span id="exportAllCountHint">0</span> 篇）</div>
+            <div class="text-[11px] text-slate-500">每篇皆自動分成「題目頁」與「解答解析頁」</div>
+          </div>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeWordExportModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">取消</button>
+        <button onclick="executeWordExport()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-download"></i> 立即下載 Word (.doc)
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- =========================================================
        克漏字彈出式作答小視窗 (Popover / Modal)
@@ -398,135 +747,6 @@
       </div>
     </div>
   </div>
-
-  <!-- =========================================================
-       視圖二：老師出題與題庫管理後台（僅管理者登入可見）
-  ========================================================= -->
-  <section id="teacherView" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-col overflow-y-auto lg:overflow-hidden">
-    <div class="bg-white rounded-2xl shadow-sm border border-teal-100 p-3 sm:px-4 mb-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex rounded-xl bg-teal-50 p-1 border border-teal-200">
-          <button id="typeClozeBtn" onclick="setEditorQuizType('cloze')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-teal-600 text-white shadow-sm cursor-pointer">
-            <i class="fa-solid fa-puzzle-piece mr-1"></i>克漏字（有挖空）
-          </button>
-          <button id="typeReadingBtn" onclick="setEditorQuizType('reading')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-teal-700 hover:text-teal-900 cursor-pointer">
-            <i class="fa-solid fa-book-open mr-1"></i>一般閱讀（無挖空）
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1.5 bg-teal-50/80 px-2.5 py-1.5 rounded-xl border border-teal-200">
-          <span class="text-xs font-bold text-teal-800">分類：</span>
-          <select id="editorLevelSelect" onchange="toggleCustomLevelInput()"
-                  class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
-            <option value="國小高年級">國小高年級</option>
-            <option value="國中七年級">國中七年級</option>
-            <option value="國中八年級" selected>國中八年級</option>
-            <option value="國中九年級／會考">國中九年級／會考</option>
-            <option value="高中／學測">高中／學測</option>
-            <option value="全民英檢初級">全民英檢初級</option>
-            <option value="全民英檢中級">全民英檢中級</option>
-            <option value="__CUSTOM__">＋自訂分類...</option>
-          </select>
-          <input id="editorCustomLevelInput" type="text" placeholder="輸入分類名稱"
-                 class="hidden w-24 px-2 py-0.5 rounded bg-white border border-teal-300 text-xs font-semibold text-slate-800 focus:outline-none" />
-        </div>
-
-        <button onclick="startNewBlankArticle()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl font-semibold transition cursor-pointer" title="清空編輯欄以建立新文章">
-          <i class="fa-solid fa-file-circle-plus text-teal-600 mr-1"></i>新增空白文章
-        </button>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2 ml-auto">
-        <button onclick="openLivePreviewModal()"
-                class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-eye text-teal-600"></i>
-          <span>即時預覽測驗</span>
-        </button>
-
-        <button onclick="openAnswerReviewDrawer()"
-                class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-sliders text-teal-600"></i>
-          <span class="hidden sm:inline">檢查答案/解析</span>
-        </button>
-
-        <button onclick="saveCurrentArticleToLibrary()"
-                class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold px-4 py-1.5 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-floppy-disk"></i>
-          <span>儲存至題庫</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden min-h-[480px]">
-      <!-- 編輯欄 1：貼文章 -->
-      <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 flex flex-col overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-teal-50 shrink-0">
-          <h3 class="font-bold text-teal-900 text-sm flex items-center gap-1.5">
-            <span class="w-5 h-5 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center">1</span>
-            文章編輯欄（完全保留您的斷行設計）
-          </h3>
-          <div id="clozeToolbar" class="flex items-center gap-1">
-            <button type="button" onclick="insertBlankAtCursor()"
-                    class="px-2.5 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-              <i class="fa-solid fa-plus"></i> 插入挖空 [編號]
-            </button>
-          </div>
-        </div>
-
-        <div class="mb-2 shrink-0 flex items-center gap-2">
-          <input id="editorTitleInput" type="text" placeholder="請輸入文章標題（例如：Unit 3 Healthy Habits）"
-                 class="w-full px-3 py-1.5 rounded-xl bg-teal-50/50 border border-teal-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
-        </div>
-
-        <textarea id="editorPassageInput"
-                  placeholder="請在此直接貼上英文文章...&#10;系統將完全依照您貼上的換行與空行設計呈現！"
-                  class="flex-1 w-full p-3 rounded-2xl bg-slate-50/70 border border-teal-200/80 text-sm leading-relaxed text-slate-800 font-serif focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none custom-scroll"></textarea>
-
-        <p id="passageHelperTip" class="mt-1.5 text-[11px] text-teal-700 shrink-0">
-          <i class="fa-solid fa-circle-info mr-1"></i>支援 <code class="bg-teal-100 px-1 rounded">[1]</code>、<code class="bg-teal-100 px-1 rounded">(1)</code> 或 <code class="bg-teal-100 px-1 rounded">___1___</code> 格式，且完整保留您的斷行排版。
-        </p>
-      </div>
-
-      <!-- 編輯欄 2：貼選項與題目 -->
-      <div class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between pb-2 mb-2 border-b border-teal-50 shrink-0">
-          <h3 class="font-bold text-teal-900 text-sm flex items-center gap-1.5">
-            <span class="w-5 h-5 rounded-full bg-teal-600 text-white text-xs flex items-center justify-center">2</span>
-            選項與題目貼上欄
-          </h3>
-          <span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">
-            自動推斷答案＋解析
-          </span>
-        </div>
-
-        <textarea id="editorOptionsInput"
-                  placeholder="請將每題的題目與四個選項一起貼在這裡（無需附解答）！&#10;&#10;克漏字範例：&#10;1. (A) wake (B) wakes (C) waking (D) woke&#10;2. (A) in (B) on (C) at (D) for&#10;&#10;一般閱讀範例：&#10;1. What is the main idea?&#10;(A) Option A (B) Option B (C) Option C (D) Option D"
-                  class="flex-1 w-full p-3 rounded-2xl bg-slate-50/70 border border-teal-200/80 text-sm leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none custom-scroll"></textarea>
-
-        <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
-          <span><i class="fa-solid fa-robot text-teal-600 mr-1"></i>點選「即時預覽」或「儲存」自動生成</span>
-          <button onclick="loadSampleTemplate()" class="text-teal-700 hover:underline font-semibold cursor-pointer">
-            載入範例文字
-          </button>
-        </div>
-      </div>
-
-      <!-- 第 3 欄：已儲存的分類題庫管理列表 -->
-      <div class="lg:col-span-3 bg-white rounded-3xl shadow-sm border border-teal-100 p-4 flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between pb-2 mb-2 border-b border-teal-50 shrink-0">
-          <h3 class="font-bold text-teal-900 text-sm flex items-center gap-1.5">
-            <i class="fa-solid fa-books text-teal-600"></i>
-            已儲存題庫 (<span id="libraryCountBadge">0</span>)
-          </h3>
-          <span class="text-[11px] text-slate-400">點擊可編輯</span>
-        </div>
-
-        <div id="savedLibraryList" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-0.5"></div>
-      </div>
-    </div>
-  </section>
 
   <!-- =========================================================
        彈窗：老師編輯器「即時全真預覽」視窗
@@ -742,19 +962,129 @@
   </script>
 
   <!-- =========================================================
-       完整核心邏輯 Script（單一完整區塊，已修復儲存與保留斷行）
+       完整核心邏輯 Script
   ========================================================= -->
   <script>
-    const STORAGE_KEY = "youhua_reading_library_v3";
+    const STORAGE_KEY = "youhua_reading_library_v4";
     const AUTH_SESSION_KEY = "youhua_reading_auth_session_v1";
+    const VOCAB_BANK_PREFIX = "youhua_vocab_bank_";
 
-    // 帳號設定
     const ADMIN_EMAIL = "yhstella2@gmail.com";
     const ADMIN_PASS = "a18177300";
     const STUDENT_PASS = "1155665";
 
+    const BUILTIN_DICTIONARY = {
+      "routine": { pos: "n.", meaning: "常規、例行公事、慣例" },
+      "routines": { pos: "n.", meaning: "常規、例行公事（routine 複數）" },
+      "stretch": { pos: "v.", meaning: "伸展、拉筋、延伸" },
+      "stretching": { pos: "n. / v.", meaning: "伸展運動、拉筋" },
+      "boost": { pos: "v. / n.", meaning: "提升、促進、增強" },
+      "instead": { pos: "adv.", meaning: "代替、反而（instead of 而不是）" },
+      "rush": { pos: "v. / n.", meaning: "匆忙、衝出、趕緊" },
+      "rushing": { pos: "v.", meaning: "匆忙趕往（rush 現在分詞）" },
+      "balanced": { pos: "adj.", meaning: "均衡的、平衡的" },
+      "protein": { pos: "n.", meaning: "蛋白質" },
+      "maintain": { pos: "v.", meaning: "維持、保持、保養" },
+      "steady": { pos: "adj.", meaning: "穩定的、平穩的" },
+      "focus": { pos: "n. / v.", meaning: "專注力、焦點；集中" },
+      "throughout": { pos: "prep.", meaning: "貫穿、在整個……期間" },
+      "consistent": { pos: "adj.", meaning: "一貫的、始終如一的、持續的" },
+      "stressed": { pos: "adj.", meaning: "感到有壓力的、焦慮的" },
+      "accomplish": { pos: "v.", meaning: "完成、實現、達成" },
+      "task": { pos: "n.", meaning: "任務、工作" },
+      "tasks": { pos: "n.", meaning: "任務、工作（task 複數）" },
+      "positive": { pos: "adj.", meaning: "正面的、積極的、樂觀的" },
+      "vertical": { pos: "adj.", meaning: "垂直的、直立的" },
+      "architect": { pos: "n.", meaning: "建築師" },
+      "architects": { pos: "n.", meaning: "建築師（architect 複數）" },
+      "offer": { pos: "v. / n.", meaning: "提供、給予；提議" },
+      "insulation": { pos: "n.", meaning: "隔熱、絕緣、保溫層" },
+      "reduce": { pos: "v.", meaning: "減少、降低" },
+      "reducing": { pos: "v.", meaning: "減少、降低（reduce 現在分詞）" },
+      "trap": { pos: "v. / n.", meaning: "困住、留住、捕捉；陷阱" },
+      "absorb": { pos: "v.", meaning: "吸收、吸納、理解" },
+      "harmful": { pos: "adj.", meaning: "有害的、造成傷害的" },
+      "polluted": { pos: "adj.", meaning: "受污染的" },
+      "require": { pos: "v.", meaning: "需要、要求、規定" },
+      "adopt": { pos: "v.", meaning: "採用、採納、收養" },
+      "adopting": { pos: "v.", meaning: "採用、採納（adopt 現在分詞）" },
+      "adopted": { pos: "v.", meaning: "採用、採納（adopt 過去分詞）" },
+      "dense": { pos: "adj.", meaning: "密集的、稠密的" },
+      "concrete": { pos: "n. / adj.", meaning: "混凝土、水泥；具體的" },
+      "architecture": { pos: "n.", meaning: "建築學、建築風格" },
+      "subtle": { pos: "adj.", meaning: "微妙的、細微的" },
+      "impact": { pos: "n. / v.", meaning: "影響、衝擊" },
+      "stimulate": { pos: "v.", meaning: "刺激、激發、促進" },
+      "appetite": { pos: "n.", meaning: "食慾、胃口" },
+      "urgency": { pos: "n.", meaning: "急迫感、緊急" },
+      "evoke": { pos: "v.", meaning: "喚起、引起（情感或記憶）" },
+      "evokes": { pos: "v.", meaning: "喚起、引起（evoke 第三人稱單數）" },
+      "convey": { pos: "v.", meaning: "傳達、表達、運送" },
+      "conveys": { pos: "v.", meaning: "傳達、表達（convey 第三人稱單數）" },
+      "stability": { pos: "n.", meaning: "穩定性、穩固" },
+      "professionalism": { pos: "n.", meaning: "專業精神、專業素養" },
+      "audience": { pos: "n.", meaning: "受眾、觀眾、聽眾" },
+      "consumer": { pos: "n.", meaning: "消費者、顧客" },
+      "consumers": { pos: "n.", meaning: "消費者（consumer 複數）" },
+      "refresh": { pos: "v.", meaning: "使恢復精神、刷新、補充水分" },
+      "greatly": { pos: "adv.", meaning: "大大地、非常" },
+      "successful": { pos: "adj.", meaning: "成功的" },
+      "energy": { pos: "n.", meaning: "能量、精力" },
+      "breakfast": { pos: "n.", meaning: "早餐" },
+      "shape": { pos: "v. / n.", meaning: "塑造、影響；形狀" },
+      "shapes": { pos: "v.", meaning: "塑造、決定（shape 第三人稱單數）" },
+      "habit": { pos: "n.", meaning: "習慣" },
+      "habits": { pos: "n.", meaning: "習慣（habit 複數）" },
+      "sense": { pos: "n. / v.", meaning: "感覺、意識；察覺" },
+      "control": { pos: "n. / v.", meaning: "控制、掌控" },
+      "crowded": { pos: "adj.", meaning: "擁擠的" },
+      "solve": { pos: "v.", meaning: "解決、解答" },
+      "problem": { pos: "n.", meaning: "問題、難題" },
+      "planner": { pos: "n.", meaning: "規劃師、計畫者" },
+      "planners": { pos: "n.", meaning: "規劃師（planner 複數）" },
+      "cover": { pos: "v. / n.", meaning: "覆蓋、涵蓋；封面" },
+      "covered": { pos: "adj. / v.", meaning: "覆蓋著……的" },
+      "living": { pos: "adj. / n.", meaning: "活生生的、有生命的；生活" },
+      "outside": { pos: "prep. / adv. / n.", meaning: "在……外面；外部" },
+      "inside": { pos: "prep. / adv. / n.", meaning: "在……裡面；內部" },
+      "building": { pos: "n.", meaning: "建築物、大樓" },
+      "buildings": { pos: "n.", meaning: "建築物（building 複數）" },
+      "beauty": { pos: "n.", meaning: "美麗、美感" },
+      "during": { pos: "prep.", meaning: "在……期間" },
+      "layer": { pos: "n.", meaning: "層、階層" },
+      "natural": { pos: "adj.", meaning: "天然的、自然的" },
+      "dust": { pos: "n.", meaning: "灰塵、粉塵" },
+      "gas": { pos: "n.", meaning: "氣體、瓦斯" },
+      "gases": { pos: "n.", meaning: "氣體（gas 複數）" },
+      "although": { pos: "conj.", meaning: "雖然、儘管" },
+      "special": { pos: "adj.", meaning: "特別的、專用的" },
+      "regular": { pos: "adj.", meaning: "定期的、規律的" },
+      "apartment": { pos: "n.", meaning: "公寓" },
+      "prove": { pos: "v.", meaning: "證明、證實" },
+      "modern": { pos: "adj.", meaning: "現代的、摩登的" },
+      "together": { pos: "adv.", meaning: "一起、共同" },
+      "wonder": { pos: "v. / n.", meaning: "想知道、感到好奇；奇蹟" },
+      "wondered": { pos: "v.", meaning: "想知道（wonder 過去式）" },
+      "emotion": { pos: "n.", meaning: "情緒、情感" },
+      "emotions": { pos: "n.", meaning: "情緒（emotion 複數）" },
+      "warmth": { pos: "n.", meaning: "溫暖、熱情" },
+      "widely": { pos: "adv.", meaning: "廣泛地、普遍地" },
+      "trust": { pos: "n. / v.", meaning: "信任、信賴" },
+      "carefully": { pos: "adv.", meaning: "謹慎地、仔細地" },
+      "select": { pos: "v.", meaning: "選擇、挑選" },
+      "target": { pos: "n. / v.", meaning: "目標、對象" },
+      "message": { pos: "n.", meaning: "訊息、主旨" },
+      "respond": { pos: "v.", meaning: "回應、反應" },
+      "shade": { pos: "n.", meaning: "色調、陰涼處" },
+      "shades": { pos: "n.", meaning: "色調、深淺（shade 複數）" },
+      "allow": { pos: "v.", meaning: "允許、讓" },
+      "allows": { pos: "v.", meaning: "允許、使能夠（allow 第三人稱單數）" },
+      "connection": { pos: "n.", meaning: "連結、關係" },
+      "connections": { pos: "n.", meaning: "連結、聯繫（connection 複數）" }
+    };
+
     let appState = {
-      user: null, // { email, role: 'admin' | 'student' }
+      user: null,
       homeUrl: "index.html",
       articles: [],
       filterLevel: "ALL",
@@ -767,12 +1097,16 @@
       editingId: null,
       editorType: "cloze",
       draftArticle: null,
-      previewAnswers: {}
+      previewAnswers: {},
+      vocabBank: [],
+      currentDictEntry: null,
+      vocabSubMode: "list",
+      vocabQuizQueue: [],
+      vocabQuizIdx: 0,
+      vocabQuizScore: 0,
+      vocabQuizAnswered: false
     };
 
-    // ==========================================
-    // 登入驗證與角色權限控制
-    // ==========================================
     function toggleLoginPasswordVisibility() {
       const input = document.getElementById("loginPasswordInput");
       const icon = document.getElementById("loginEyeIcon");
@@ -814,6 +1148,7 @@
         sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(appState.user));
       } catch (e) {}
 
+      loadUserVocabBank();
       applyUserRolePermissions();
       document.getElementById("loginOverlay").classList.add("hidden");
       showToast(`歡迎回來，${appState.user.role === "admin" ? "管理者" : "同學"}（${appState.user.email}）！`);
@@ -835,34 +1170,38 @@
 
       const isAdmin = user.role === "admin";
       const badge = document.getElementById("currentUserBadge");
-      const roleSwitcher = document.getElementById("roleViewSwitcher");
-      const exportBtn = document.getElementById("exportHtmlBtn");
+      const tabTeacher = document.getElementById("tabTeacherBtn");
+      const exportBtn = document.getElementById("exportWordBtn");
       const gearBtn = document.getElementById("homeSettingGearBtn");
+      const quickEditBtn = document.getElementById("studentQuickEditCurrentBtn");
 
       badge.textContent = isAdmin ? `管理者｜${user.email}` : user.email;
 
       if (isAdmin) {
-        roleSwitcher.classList.remove("hidden");
+        tabTeacher.classList.remove("hidden");
         exportBtn.classList.remove("hidden");
         gearBtn.classList.remove("hidden");
+        if (quickEditBtn) {
+          quickEditBtn.classList.remove("hidden");
+          quickEditBtn.classList.add("inline-flex");
+        }
       } else {
-        // 一般使用者僅開放學生測驗介面，隱藏出題後台與匯出按鈕
-        roleSwitcher.classList.add("hidden");
+        tabTeacher.classList.add("hidden");
         exportBtn.classList.add("hidden");
         gearBtn.classList.add("hidden");
+        if (quickEditBtn) {
+          quickEditBtn.classList.add("hidden");
+          quickEditBtn.classList.remove("inline-flex");
+        }
         switchView("student");
       }
     }
 
-    // ==========================================
-    // 初始化載入
-    // ==========================================
     window.onload = function () {
       try {
         const embeddedScript = document.getElementById("embedded-quiz-data");
         const parsed = JSON.parse(embeddedScript.textContent);
-        const isStandaloneExport = window.__IS_STANDALONE_EXPORT__ === true;
-        const savedLocal = !isStandaloneExport ? localStorage.getItem(STORAGE_KEY) : null;
+        const savedLocal = localStorage.getItem(STORAGE_KEY);
 
         if (savedLocal) {
           const localData = JSON.parse(savedLocal);
@@ -882,18 +1221,18 @@
 
       if (appState.articles.length > 0) {
         appState.currentArticleId = appState.articles[0].id;
-        loadArticleIntoEditor(appState.articles[0].id, true);
       }
 
+      updateEditorModeIndicator();
       refreshStudentFilterOptions();
       renderStudentView();
       renderSavedLibraryList();
 
-      // 檢查同分頁是否已登入
       try {
         const savedSession = sessionStorage.getItem(AUTH_SESSION_KEY);
         if (savedSession) {
           appState.user = JSON.parse(savedSession);
+          loadUserVocabBank();
           applyUserRolePermissions();
           document.getElementById("loginOverlay").classList.add("hidden");
         }
@@ -911,8 +1250,629 @@
       }
     }
 
+    function switchView(viewName) {
+      if (viewName === "teacher" && (!appState.user || appState.user.role !== "admin")) {
+        showToast("僅管理者帳號可進入新增編輯文章管理後台！", true);
+        return;
+      }
+
+      const studentView = document.getElementById("studentView");
+      const vocabView = document.getElementById("vocabView");
+      const teacherView = document.getElementById("teacherView");
+
+      const tabStudent = document.getElementById("tabStudentBtn");
+      const tabVocab = document.getElementById("tabVocabBtn");
+      const tabTeacher = document.getElementById("tabTeacherBtn");
+
+      const activeClass = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm cursor-pointer";
+      const inactiveClass = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white cursor-pointer";
+
+      studentView.classList.add("hidden");
+      vocabView.classList.add("hidden");
+      teacherView.classList.add("hidden");
+
+      tabStudent.className = inactiveClass;
+      tabVocab.className = inactiveClass;
+      tabTeacher.className = inactiveClass;
+
+      if (viewName === "student") {
+        studentView.classList.remove("hidden");
+        tabStudent.className = activeClass;
+        refreshStudentFilterOptions();
+        renderStudentView();
+      } else if (viewName === "vocab") {
+        vocabView.classList.remove("hidden");
+        tabVocab.className = activeClass;
+        setVocabSubMode("list");
+      } else if (viewName === "teacher") {
+        teacherView.classList.remove("hidden");
+        tabTeacher.className = activeClass;
+        renderSavedLibraryList();
+        updateEditorModeIndicator();
+      }
+    }
+
+    function openNewArticleEditorView() {
+      if (!appState.user || appState.user.role !== "admin") {
+        showToast("僅管理者帳號可新增或編輯文章！", true);
+        return;
+      }
+      switchView("teacher");
+      startNewBlankArticle(true);
+    }
+
+    function editCurrentStudentArticleInTeacherView() {
+      if (!appState.user || appState.user.role !== "admin") return;
+      const art = getCurrentStudentArticle();
+      if (!art) return;
+      switchView("teacher");
+      loadArticleIntoEditor(art.id);
+    }
+
     // ==========================================
-    // 返回主頁處理
+    // 小字典查詢引擎
+    // ==========================================
+    function wrapClickableWordsInText(escapedText) {
+      return escapedText.replace(/(&[a-zA-Z0-9#]+;)|([A-Za-z]+(?:['’-][A-Za-z]+)*)/g, (match, entity, word) => {
+        if (entity) return entity;
+        if (!word || word.length < 1) return match;
+        const cleanWord = word.replace(/^['’-]+|['’-]+$/g, "");
+        if (!cleanWord) return match;
+        return `<span class="dict-word" onclick="openDictionaryForWord('${cleanWord.replace(/'/g, "\\'")}', event)" title="點擊查詢「${cleanWord}」中文與詞性">${word}</span>`;
+      });
+    }
+
+    async function openDictionaryForWord(word, event) {
+      if (event) event.stopPropagation();
+      const clean = word.trim();
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+
+      const backdrop = document.getElementById("dictionaryModalBackdrop");
+      const titleEl = document.getElementById("dictWordTitle");
+      const posEl = document.getElementById("dictWordPos");
+      const meaningEl = document.getElementById("dictWordMeaning");
+      const editPosInput = document.getElementById("dictEditPosInput");
+      const editMeaningInput = document.getElementById("dictEditMeaningInput");
+      const saveBtn = document.getElementById("saveToVocabBtn");
+
+      titleEl.textContent = clean;
+      backdrop.classList.remove("hidden");
+
+      const existingInBank = appState.vocabBank.find(v => v.word.toLowerCase() === lower);
+      if (existingInBank) {
+        saveBtn.innerHTML = `<i class="fa-solid fa-check"></i><span>已在單字庫（點擊更新）</span>`;
+      } else {
+        saveBtn.innerHTML = `<i class="fa-solid fa-bookmark"></i><span>存入我的單字庫</span>`;
+      }
+
+      let found = existingInBank
+        ? { pos: existingInBank.pos, meaning: existingInBank.meaning }
+        : lookupBuiltinDictionary(lower);
+
+      if (found) {
+        posEl.textContent = found.pos;
+        meaningEl.textContent = found.meaning;
+        editPosInput.value = found.pos;
+        editMeaningInput.value = found.meaning;
+        appState.currentDictEntry = { word: clean, pos: found.pos, meaning: found.meaning };
+        return;
+      }
+
+      posEl.textContent = "查詢中...";
+      meaningEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-teal-600 mr-1.5"></i>正在查詢「${escapeHTML(clean)}」的詞性與中文解釋...`;
+      editPosInput.value = "n.";
+      editMeaningInput.value = "";
+
+      try {
+        const [dictRes, transRes] = await Promise.allSettled([
+          fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`).then(r => r.ok ? r.json() : null),
+          fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(lower)}&langpair=en|zh-TW`).then(r => r.ok ? r.json() : null)
+        ]);
+
+        let posStr = "n. / v.";
+        if (dictRes.status === "fulfilled" && Array.isArray(dictRes.value) && dictRes.value[0]?.meanings) {
+          const posMap = {
+            noun: "n.",
+            verb: "v.",
+            adjective: "adj.",
+            adverb: "adv.",
+            preposition: "prep.",
+            conjunction: "conj.",
+            pronoun: "pron.",
+            interjection: "interj."
+          };
+          const uniquePos = [...new Set(dictRes.value[0].meanings.map(m => posMap[m.partOfSpeech] || m.partOfSpeech))];
+          if (uniquePos.length > 0) posStr = uniquePos.slice(0, 2).join(" / ");
+        }
+
+        let zhMeaning = "";
+        if (transRes.status === "fulfilled" && transRes.value?.responseData?.translatedText) {
+          zhMeaning = transRes.value.responseData.translatedText.trim();
+        }
+
+        if (zhMeaning && zhMeaning.toLowerCase() !== lower) {
+          posEl.textContent = posStr;
+          meaningEl.textContent = zhMeaning;
+          editPosInput.value = posStr;
+          editMeaningInput.value = zhMeaning;
+          appState.currentDictEntry = { word: clean, pos: posStr, meaning: zhMeaning };
+        } else {
+          posEl.textContent = posStr;
+          meaningEl.textContent = "（暫無自動中文釋義，請在下方欄位輸入中文後存入單字庫）";
+          editPosInput.value = posStr;
+          editMeaningInput.value = "";
+          appState.currentDictEntry = { word: clean, pos: posStr, meaning: "" };
+        }
+      } catch (err) {
+        posEl.textContent = "n.";
+        meaningEl.textContent = "（目前為離線狀態，請在下方輸入中文解釋後存入單字庫）";
+        editPosInput.value = "n.";
+        editMeaningInput.value = "";
+        appState.currentDictEntry = { word: clean, pos: "n.", meaning: "" };
+      }
+    }
+
+    function lookupBuiltinDictionary(lower) {
+      if (BUILTIN_DICTIONARY[lower]) return BUILTIN_DICTIONARY[lower];
+      const candidates = [];
+      if (lower.endsWith("ies")) candidates.push(lower.slice(0, -3) + "y");
+      if (lower.endsWith("es")) candidates.push(lower.slice(0, -2), lower.slice(0, -1));
+      if (lower.endsWith("s")) candidates.push(lower.slice(0, -1));
+      if (lower.endsWith("ied")) candidates.push(lower.slice(0, -3) + "y");
+      if (lower.endsWith("ed")) candidates.push(lower.slice(0, -2), lower.slice(0, -1));
+      if (lower.endsWith("ing")) candidates.push(lower.slice(0, -3), lower.slice(0, -3) + "e");
+      if (lower.endsWith("ly")) candidates.push(lower.slice(0, -2));
+
+      for (const cand of candidates) {
+        if (BUILTIN_DICTIONARY[cand]) {
+          return BUILTIN_DICTIONARY[cand];
+        }
+      }
+      return null;
+    }
+
+    function speakCurrentDictWord() {
+      const word = document.getElementById("dictWordTitle").textContent;
+      speakWord(word);
+    }
+
+    function speakWord(word) {
+      if (!word || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(word);
+      utter.lang = "en-US";
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function closeDictionaryModal() {
+      document.getElementById("dictionaryModalBackdrop").classList.add("hidden");
+    }
+
+    function closeDictModalOnBackdrop(e) {
+      if (e.target.id === "dictionaryModalBackdrop") {
+        closeDictionaryModal();
+      }
+    }
+
+    // ==========================================
+    // 個人單字庫與三合一練習
+    // ==========================================
+    function getVocabStorageKey() {
+      const email = appState.user?.email || "guest";
+      return VOCAB_BANK_PREFIX + email.toLowerCase();
+    }
+
+    function loadUserVocabBank() {
+      try {
+        const raw = localStorage.getItem(getVocabStorageKey());
+        if (raw) {
+          appState.vocabBank = JSON.parse(raw);
+        } else {
+          appState.vocabBank = [
+            { id: "v_1", word: "accomplish", pos: "v.", meaning: "完成、實現、達成" },
+            { id: "v_2", word: "consistent", pos: "adj.", meaning: "一貫的、始終如一的" },
+            { id: "v_3", word: "insulation", pos: "n.", meaning: "隔熱、絕緣、保溫" },
+            { id: "v_4", word: "absorb", pos: "v.", meaning: "吸收、吸納、理解" },
+            { id: "v_5", word: "vertical", pos: "adj.", meaning: "垂直的、直立的" }
+          ];
+          persistUserVocabBank();
+        }
+      } catch (e) {
+        appState.vocabBank = [];
+      }
+      updateVocabCountBadges();
+    }
+
+    function persistUserVocabBank() {
+      try {
+        localStorage.setItem(getVocabStorageKey(), JSON.stringify(appState.vocabBank));
+      } catch (e) {}
+      updateVocabCountBadges();
+    }
+
+    function updateVocabCountBadges() {
+      const count = appState.vocabBank.length;
+      const navBadge = document.getElementById("navVocabCountBadge");
+      const listBadge = document.getElementById("vocabListHeaderCount");
+      if (navBadge) navBadge.textContent = count;
+      if (listBadge) listBadge.textContent = count;
+    }
+
+    function saveCurrentDictWordToBank() {
+      if (!appState.currentDictEntry) return;
+      const word = appState.currentDictEntry.word;
+      const pos = document.getElementById("dictEditPosInput").value.trim() || "n.";
+      const meaning = document.getElementById("dictEditMeaningInput").value.trim();
+
+      if (!meaning) {
+        showToast("請先輸入中文解釋再存入單字庫！", true);
+        document.getElementById("dictEditMeaningInput").focus();
+        return;
+      }
+
+      const existingIdx = appState.vocabBank.findIndex(v => v.word.toLowerCase() === word.toLowerCase());
+      if (existingIdx !== -1) {
+        appState.vocabBank[existingIdx].pos = pos;
+        appState.vocabBank[existingIdx].meaning = meaning;
+        showToast(`已更新單字庫中的「${word}」！`);
+      } else {
+        appState.vocabBank.unshift({
+          id: "v_" + Date.now(),
+          word: word,
+          pos: pos,
+          meaning: meaning
+        });
+        showToast(`已將「${word} (${pos} ${meaning})」存入我的單字庫！`);
+      }
+
+      persistUserVocabBank();
+      closeDictionaryModal();
+      if (!document.getElementById("vocabView").classList.contains("hidden")) {
+        renderVocabList();
+      }
+    }
+
+    function openManualAddVocabModal() {
+      document.getElementById("manualWordInput").value = "";
+      document.getElementById("manualMeaningInput").value = "";
+      document.getElementById("manualVocabModal").classList.remove("hidden");
+      document.getElementById("manualWordInput").focus();
+    }
+
+    function closeManualAddVocabModal() {
+      document.getElementById("manualVocabModal").classList.add("hidden");
+    }
+
+    function submitManualVocab() {
+      const word = document.getElementById("manualWordInput").value.trim();
+      const pos = document.getElementById("manualPosInput").value.trim();
+      const meaning = document.getElementById("manualMeaningInput").value.trim();
+
+      if (!word || !meaning) {
+        showToast("請完整填寫英文單字與中文解釋！", true);
+        return;
+      }
+
+      const existingIdx = appState.vocabBank.findIndex(v => v.word.toLowerCase() === word.toLowerCase());
+      if (existingIdx !== -1) {
+        appState.vocabBank[existingIdx] = { ...appState.vocabBank[existingIdx], word, pos, meaning };
+      } else {
+        appState.vocabBank.unshift({ id: "v_" + Date.now(), word, pos, meaning });
+      }
+
+      persistUserVocabBank();
+      closeManualAddVocabModal();
+      renderVocabList();
+      showToast(`已新增單字「${word}」！`);
+    }
+
+    function deleteVocabItem(id) {
+      appState.vocabBank = appState.vocabBank.filter(v => v.id !== id);
+      persistUserVocabBank();
+      renderVocabList();
+      showToast("已從單字庫移除該單字");
+    }
+
+    function setVocabSubMode(mode) {
+      appState.vocabSubMode = mode;
+      const listPanel = document.getElementById("vocabListPanel");
+      const practicePanel = document.getElementById("vocabPracticePanel");
+
+      const btns = {
+        list: document.getElementById("vocabModeListBtn"),
+        en2zh: document.getElementById("vocabModeEnToZhBtn"),
+        zh2en: document.getElementById("vocabModeZhToEnBtn"),
+        spelling: document.getElementById("vocabModeSpellBtn")
+      };
+
+      Object.keys(btns).forEach(k => {
+        if (btns[k]) {
+          btns[k].className = k === mode
+            ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-600 text-white shadow-sm cursor-pointer"
+            : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer";
+        }
+      });
+
+      if (mode === "list") {
+        listPanel.classList.remove("hidden");
+        practicePanel.classList.add("hidden");
+        renderVocabList();
+      } else {
+        listPanel.classList.add("hidden");
+        practicePanel.classList.remove("hidden");
+        startVocabPractice(mode);
+      }
+    }
+
+    function renderVocabList() {
+      const grid = document.getElementById("vocabCardsGrid");
+      const keyword = (document.getElementById("vocabSearchInput")?.value || "").trim().toLowerCase();
+      updateVocabCountBadges();
+
+      const filtered = appState.vocabBank.filter(item =>
+        !keyword ||
+        item.word.toLowerCase().includes(keyword) ||
+        item.meaning.toLowerCase().includes(keyword)
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 text-slate-400">
+            <i class="fa-solid fa-book-open text-3xl mb-2 text-teal-200"></i>
+            <p class="text-sm font-medium">目前尚無符合條件的單字</p>
+            <p class="text-xs mt-1">回到「閱讀測驗」點擊文章中的英文單字，即可查詢並存入單字庫！</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => `
+        <div class="p-3.5 rounded-2xl border border-teal-100 bg-teal-50/40 hover:bg-teal-50/80 transition flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-base font-bold text-teal-950 font-serif truncate">${escapeHTML(item.word)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold shrink-0">${escapeHTML(item.pos)}</span>
+              <button type="button" onclick="speakWord('${item.word.replace(/'/g, "\\'")}')" class="text-teal-600 hover:text-teal-800 text-xs cursor-pointer" title="發音">
+                <i class="fa-solid fa-volume-high"></i>
+              </button>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-700 mt-1.5 font-medium">${escapeHTML(item.meaning)}</div>
+          </div>
+          <button type="button" onclick="deleteVocabItem('${item.id}')" title="移除單字"
+                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 cursor-pointer">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function startVocabPractice(mode) {
+      const panel = document.getElementById("vocabPracticePanel");
+      if (appState.vocabBank.length === 0) {
+        panel.innerHTML = `
+          <div class="text-center py-14 text-slate-500">
+            <p class="text-base font-bold text-teal-900 mb-1">單字庫目前是空的喔！</p>
+            <p class="text-xs mb-4">請先在「閱讀測驗」點擊單字加入單字庫，或點擊右上角「手動新增單字」。</p>
+            <button onclick="setVocabSubMode('list')" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer">返回單字清單</button>
+          </div>
+        `;
+        return;
+      }
+
+      appState.vocabQuizQueue = [...appState.vocabBank].sort(() => Math.random() - 0.5);
+      appState.vocabQuizIdx = 0;
+      appState.vocabQuizScore = 0;
+      appState.vocabQuizAnswered = false;
+      renderVocabPracticeQuestion();
+    }
+
+    function renderVocabPracticeQuestion() {
+      const panel = document.getElementById("vocabPracticePanel");
+      const queue = appState.vocabQuizQueue;
+      const idx = appState.vocabQuizIdx;
+      const mode = appState.vocabSubMode;
+
+      if (idx >= queue.length) {
+        const pct = Math.round((appState.vocabQuizScore / queue.length) * 100);
+        panel.innerHTML = `
+          <div class="max-w-md mx-auto text-center py-8 space-y-4 animate-pop-in">
+            <div class="w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto">
+              <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h3 class="text-xl font-bold text-teal-950">練習完成！</h3>
+            <p class="text-sm text-slate-600">
+              本次共練習 <strong>${queue.length}</strong> 個單字，答對 <strong class="text-emerald-600">${appState.vocabQuizScore}</strong> 題（正確率 ${pct}%）
+            </p>
+            <div class="flex justify-center gap-2 pt-2">
+              <button onclick="startVocabPractice('${mode}')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer">
+                <i class="fa-solid fa-rotate-right mr-1"></i>再練習一次
+              </button>
+              <button onclick="setVocabSubMode('list')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">
+                返回單字清單
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const target = queue[idx];
+      const modeNames = {
+        en2zh: "英翻中測驗",
+        zh2en: "中翻英測驗",
+        spelling: "拼字練習"
+      };
+
+      const headerHtml = `
+        <div class="flex items-center justify-between pb-3 border-b border-teal-100">
+          <span class="px-3 py-1 rounded-xl bg-teal-600 text-white text-xs font-bold">
+            ${modeNames[mode]}｜第 ${idx + 1} / ${queue.length} 題
+          </span>
+          <span class="text-xs sm:text-sm font-bold text-emerald-700">
+            目前得分：${appState.vocabQuizScore}
+          </span>
+        </div>
+      `;
+
+      if (mode === "spelling") {
+        const w = target.word;
+        const hintMask = w.length <= 2
+          ? "_ ".repeat(w.length).trim()
+          : `${w[0]} ${"_ ".repeat(w.length - 2)}${w[w.length - 1]}`;
+
+        panel.innerHTML = `
+          ${headerHtml}
+          <div class="max-w-lg mx-auto w-full my-auto py-6 space-y-5 text-center">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-lg bg-teal-100 text-teal-800 text-xs font-bold">${escapeHTML(target.pos)}</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-800 mt-2">${escapeHTML(target.meaning)}</h3>
+              <div class="mt-2 text-sm font-mono tracking-widest text-teal-700 font-bold">
+                提示：${escapeHTML(hintMask)}（共 ${w.length} 個字母）
+              </div>
+              <button type="button" onclick="speakWord('${w.replace(/'/g, "\\'")}')" class="mt-2 inline-flex items-center gap-1 text-xs text-teal-600 hover:underline font-semibold cursor-pointer">
+                <i class="fa-solid fa-volume-high"></i> 聽發音提示
+              </button>
+            </div>
+
+            <form onsubmit="checkSpellingAnswer(event)" class="space-y-3">
+              <input id="spellingAnswerInput" type="text" autocomplete="off" spellcheck="false" placeholder="請輸入完整英文單字..."
+                     class="w-full text-center text-lg sm:text-xl font-serif font-bold px-4 py-3 rounded-2xl border-2 border-teal-300 bg-teal-50/40 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <div id="spellingFeedbackBox" class="hidden p-3 rounded-2xl text-sm font-bold"></div>
+              <div class="flex justify-center gap-2">
+                <button id="spellingSubmitBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+                  送出檢查
+                </button>
+                <button id="spellingNextBtn" type="button" onclick="nextVocabPracticeQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+                  下一題 <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+              </div>
+            </form>
+          </div>
+          <div></div>
+        `;
+        setTimeout(() => document.getElementById("spellingAnswerInput")?.focus(), 50);
+        return;
+      }
+
+      const distractorsPool = [
+        ...appState.vocabBank.filter(v => v.word.toLowerCase() !== target.word.toLowerCase()),
+        ...Object.entries(BUILTIN_DICTIONARY)
+          .filter(([k]) => k !== target.word.toLowerCase())
+          .slice(0, 12)
+          .map(([k, val]) => ({ word: k, pos: val.pos, meaning: val.meaning }))
+      ];
+      const shuffledDistractors = distractorsPool.sort(() => Math.random() - 0.5).slice(0, 3);
+      const choices = [target, ...shuffledDistractors].sort(() => Math.random() - 0.5);
+      const letters = ["A", "B", "C", "D"];
+
+      const promptMain = mode === "en2zh" ? escapeHTML(target.word) : escapeHTML(target.meaning);
+      const promptFont = mode === "en2zh" ? "font-serif text-2xl sm:text-3xl" : "text-xl sm:text-2xl";
+
+      panel.innerHTML = `
+        ${headerHtml}
+        <div class="max-w-xl mx-auto w-full my-auto py-4 space-y-5">
+          <div class="text-center">
+            <div class="inline-flex items-center gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-teal-100 text-teal-800 text-xs font-bold">${escapeHTML(target.pos)}</span>
+              ${mode === "en2zh" ? `<button type="button" onclick="speakWord('${target.word.replace(/'/g, "\\'")}')" class="text-teal-600 hover:text-teal-800 text-sm cursor-pointer"><i class="fa-solid fa-volume-high"></i></button>` : ""}
+            </div>
+            <h3 class="${promptFont} font-bold text-teal-950">${promptMain}</h3>
+          </div>
+
+          <div id="vocabChoiceOptions" class="space-y-2.5">
+            ${choices.map((ch, cIdx) => {
+              const labelText = mode === "en2zh" ? ch.meaning : ch.word;
+              const isCorrect = ch.word.toLowerCase() === target.word.toLowerCase();
+              return `
+                <button type="button" data-correct="${isCorrect ? '1' : '0'}" onclick="selectVocabChoice(this)"
+                        class="w-full text-left px-4 py-3 rounded-2xl border-2 border-slate-200 hover:border-teal-400 hover:bg-teal-50/60 transition flex items-center gap-3 text-sm sm:text-base cursor-pointer">
+                  <span class="w-7 h-7 rounded-xl bg-teal-100 text-teal-800 text-xs font-bold flex items-center justify-center shrink-0">${letters[cIdx]}</span>
+                  <span class="${mode === 'zh2en' ? 'font-serif font-semibold' : ''}">${escapeHTML(labelText)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button id="vocabChoiceNextBtn" type="button" onclick="nextVocabPracticeQuestion()"
+                    class="hidden px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer">
+              下一題 <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+        <div></div>
+      `;
+    }
+
+    function selectVocabChoice(btnEl) {
+      if (appState.vocabQuizAnswered) return;
+      appState.vocabQuizAnswered = true;
+
+      const isCorrect = btnEl.getAttribute("data-correct") === "1";
+      if (isCorrect) {
+        appState.vocabQuizScore++;
+      }
+
+      const allBtns = document.querySelectorAll("#vocabChoiceOptions button");
+      allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.getAttribute("data-correct") === "1") {
+          b.className = "w-full text-left px-4 py-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-bold flex items-center gap-3 text-sm sm:text-base";
+        } else if (b === btnEl && !isCorrect) {
+          b.className = "w-full text-left px-4 py-3 rounded-2xl border-2 border-rose-400 bg-rose-50 text-rose-950 flex items-center gap-3 text-sm sm:text-base";
+        } else {
+          b.className = "w-full text-left px-4 py-3 rounded-2xl border border-slate-100 bg-slate-50/50 text-slate-400 flex items-center gap-3 text-sm sm:text-base";
+        }
+      });
+
+      const target = appState.vocabQuizQueue[appState.vocabQuizIdx];
+      speakWord(target.word);
+      document.getElementById("vocabChoiceNextBtn")?.classList.remove("hidden");
+    }
+
+    function checkSpellingAnswer(event) {
+      event.preventDefault();
+      if (appState.vocabQuizAnswered) {
+        nextVocabPracticeQuestion();
+        return;
+      }
+
+      const inputEl = document.getElementById("spellingAnswerInput");
+      const userTyped = inputEl.value.trim();
+      if (!userTyped) return;
+
+      appState.vocabQuizAnswered = true;
+      const target = appState.vocabQuizQueue[appState.vocabQuizIdx];
+      const isCorrect = userTyped.toLowerCase() === target.word.toLowerCase();
+
+      const feedbackBox = document.getElementById("spellingFeedbackBox");
+      feedbackBox.classList.remove("hidden");
+
+      if (isCorrect) {
+        appState.vocabQuizScore++;
+        feedbackBox.className = "p-3 rounded-2xl text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200";
+        feedbackBox.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>拼字完全正確！答案就是 <span class="font-serif underline">${escapeHTML(target.word)}</span>`;
+      } else {
+        feedbackBox.className = "p-3 rounded-2xl text-sm font-bold bg-rose-50 text-rose-800 border border-rose-200";
+        feedbackBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i>再留意一下拼字喔！正確拼法為：<span class="font-serif text-base underline">${escapeHTML(target.word)}</span>`;
+      }
+
+      speakWord(target.word);
+      inputEl.disabled = true;
+      document.getElementById("spellingSubmitBtn").classList.add("hidden");
+      document.getElementById("spellingNextBtn").classList.remove("hidden");
+    }
+
+    function nextVocabPracticeQuestion() {
+      appState.vocabQuizIdx++;
+      appState.vocabQuizAnswered = false;
+      renderVocabPracticeQuestion();
+    }
+
+    // ==========================================
+    // 返回主頁與斷行工具
     // ==========================================
     function applyHomeUrl(url) {
       const cleanUrl = (url || "index.html").trim();
@@ -930,61 +1890,27 @@
           window.open(url, "_blank", "noopener,noreferrer");
           showToast(`已為您在新分頁開啟主頁：${url}`);
         } else {
-          showToast(`目前為編輯預覽模式；匯出網頁後點擊此鈕將前往「${url}」`);
+          showToast(`目前為編輯預覽模式；部署後點擊此鈕將前往「${url}」`);
         }
       }
     }
 
-    // ==========================================
-    // 視圖切換：學生測驗 vs 出題與題庫
-    // ==========================================
-    function switchView(viewName) {
-      if (viewName === "teacher" && (!appState.user || appState.user.role !== "admin")) {
-        showToast("僅管理者帳號可進入出題與題庫後台！", true);
-        return;
-      }
-
-      const studentView = document.getElementById("studentView");
-      const teacherView = document.getElementById("teacherView");
-      const tabStudent = document.getElementById("tabStudentBtn");
-      const tabTeacher = document.getElementById("tabTeacherBtn");
-
-      if (viewName === "student") {
-        studentView.classList.remove("hidden");
-        teacherView.classList.add("hidden");
-        tabStudent.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm cursor-pointer";
-        tabTeacher.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white cursor-pointer";
-        refreshStudentFilterOptions();
-        renderStudentView();
-      } else {
-        studentView.classList.add("hidden");
-        teacherView.classList.remove("hidden");
-        tabTeacher.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-teal-800 shadow-sm cursor-pointer";
-        tabStudent.className = "px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-teal-50 hover:text-white cursor-pointer";
-        renderSavedLibraryList();
-      }
-    }
-
-    // ==========================================
-    // 斷行保留格式化工具函式（完全依照貼上文字斷行呈現）
-    // ==========================================
-    function formatPassageWithExactLineBreaks(rawText) {
+    function formatPassageWithExactLineBreaks(rawText, enableWordClick = true) {
       if (!rawText) return "";
       const normalized = rawText.replace(/\r\n/g, "\n");
       const lines = normalized.split("\n");
       return lines.map(line => {
         if (line.trim() === "") {
-          // 保留老師貼上時的空白換行高度
           return `<div class="h-4" aria-hidden="true"></div>`;
         }
-        // 保留每行開頭縮排空格並獨立成行
         const escaped = escapeHTML(line).replace(/^( +)/, m => "&nbsp;".repeat(m.length));
-        return `<div class="min-h-[1.6em]">${escaped}</div>`;
+        const processed = enableWordClick ? wrapClickableWordsInText(escaped) : escaped;
+        return `<div class="min-h-[1.6em]">${processed}</div>`;
       }).join("");
     }
 
     // ==========================================
-    // 學生端：年級/程度分類篩選與表單選題
+    // 學生端篩選與作答
     // ==========================================
     function refreshStudentFilterOptions() {
       const levelSelect = document.getElementById("studentLevelFilter");
@@ -1058,8 +1984,25 @@
     }
 
     // ==========================================
-    // 老師出題後台：編輯、儲存至題庫、管理列表
+    // 管理者新增與編輯文章
     // ==========================================
+    function updateEditorModeIndicator() {
+      const badge = document.getElementById("editorModeStatusBadge");
+      const saveLabel = document.getElementById("saveArticleSubmitLabel");
+      if (!badge || !saveLabel) return;
+
+      if (appState.editingId) {
+        const art = appState.articles.find(a => a.id === appState.editingId);
+        badge.className = "px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-300 text-xs font-extrabold flex items-center gap-1.5 max-w-[240px]";
+        badge.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600 shrink-0"></i><span class="truncate">編輯中：${escapeHTML(art ? art.title : "現有文章")}</span>`;
+        saveLabel.textContent = "更新此文章";
+      } else {
+        badge.className = "px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold flex items-center gap-1.5";
+        badge.innerHTML = `<i class="fa-solid fa-sparkles text-emerald-600"></i><span>新增文章模式</span>`;
+        saveLabel.textContent = "發布並儲存新文章";
+      }
+    }
+
     function setEditorQuizType(type) {
       appState.editorType = type;
       const btnCloze = document.getElementById("typeClozeBtn");
@@ -1131,14 +2074,18 @@
       textarea.selectionStart = textarea.selectionEnd = start + nextTag.length;
     }
 
-    function startNewBlankArticle() {
+    function startNewBlankArticle(silent = false) {
       appState.editingId = null;
       appState.draftArticle = null;
       document.getElementById("editorTitleInput").value = "";
       document.getElementById("editorPassageInput").value = "";
       document.getElementById("editorOptionsInput").value = "";
+      updateEditorModeIndicator();
       renderSavedLibraryList();
-      showToast("已清空編輯欄，請輸入新文章內容與選項！");
+      setTimeout(() => document.getElementById("editorTitleInput")?.focus(), 50);
+      if (!silent) {
+        showToast("已切換為「新增文章模式」，請輸入新文章內容與選項！");
+      }
     }
 
     function loadArticleIntoEditor(articleId, silent = false) {
@@ -1151,9 +2098,10 @@
       document.getElementById("editorTitleInput").value = art.title || "";
       document.getElementById("editorPassageInput").value = art.passage || "";
       document.getElementById("editorOptionsInput").value = art.rawOptions || "";
+      updateEditorModeIndicator();
       renderSavedLibraryList();
       if (!silent) {
-        showToast(`已載入「${art.title}」至編輯欄`);
+        showToast(`已載入「${art.title}」進入編輯模式`);
       }
     }
 
@@ -1166,6 +2114,7 @@
       appState.articles = appState.articles.filter(a => a.id !== articleId);
       if (appState.editingId === articleId) {
         appState.editingId = null;
+        updateEditorModeIndicator();
       }
       if (appState.currentArticleId === articleId) {
         appState.currentArticleId = appState.articles[0].id;
@@ -1190,16 +2139,23 @@
 
         return `
           <div onclick="loadArticleIntoEditor('${art.id}')"
-               class="p-2.5 rounded-2xl border transition cursor-pointer group ${isEditing ? 'border-teal-500 bg-teal-50/80 shadow-sm' : 'border-slate-200 hover:border-teal-300 bg-slate-50/40'}">
+               class="p-2.5 rounded-2xl border transition cursor-pointer group ${isEditing ? 'border-amber-500 bg-amber-50/70 shadow-sm' : 'border-slate-200 hover:border-teal-300 bg-slate-50/40'}">
             <div class="flex items-center justify-between gap-1 mb-1">
               <div class="flex items-center gap-1 flex-wrap">
                 <span class="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[10px] font-bold">${escapeHTML(art.level)}</span>
                 ${typeTag}
+                ${isEditing ? `<span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">編輯中</span>` : ""}
               </div>
-              <button type="button" onclick="deleteArticleFromLibrary('${art.id}', event)" title="刪除此文章"
-                      class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
-                <i class="fa-solid fa-trash-can text-xs"></i>
-              </button>
+              <div class="flex items-center gap-0.5">
+                <button type="button" onclick="loadArticleIntoEditor('${art.id}')" title="編輯此文章"
+                        class="w-6 h-6 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 flex items-center justify-center transition">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button type="button" onclick="deleteArticleFromLibrary('${art.id}', event)" title="刪除此文章"
+                        class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
             </div>
             <div class="text-xs font-bold text-slate-800 line-clamp-1">${escapeHTML(art.title)}</div>
             <div class="text-[11px] text-slate-500 mt-0.5">共 ${art.questions.length} 題</div>
@@ -1212,13 +2168,13 @@
       const sample = appState.articles.find(a => a.type === appState.editorType) || appState.articles[0];
       if (!sample) return;
       appState.editingId = null;
-      document.getElementById("editorTitleInput").value = sample.title + "（複本）";
+      document.getElementById("editorTitleInput").value = sample.title + "（新文章）";
       document.getElementById("editorPassageInput").value = sample.passage;
       document.getElementById("editorOptionsInput").value = sample.rawOptions;
+      updateEditorModeIndicator();
       showToast(`已載入「${appState.editorType === 'cloze' ? '克漏字' : '一般閱讀'}」範例格式！`);
     }
 
-    // 將目前編輯器內容編譯為完整文章物件（保留原始斷行，不 trim 掉開頭空格）
     function buildArticleObjectFromEditor() {
       const title = document.getElementById("editorTitleInput").value.trim() || (appState.editorType === "cloze" ? "英文克漏字練習" : "英文閱讀測驗");
       const level = getSelectedEditorLevel();
@@ -1264,8 +2220,8 @@
       return articleObj;
     }
 
-    // 儲存至題庫（已修復並可正常寫入與更新）
     function saveCurrentArticleToLibrary() {
+      const isNew = !appState.editingId;
       const articleObj = buildArticleObjectFromEditor();
       if (!articleObj) return false;
 
@@ -1283,14 +2239,18 @@
       appState.activeReadingIndex = 0;
 
       persistLibraryToStorage();
+      updateEditorModeIndicator();
       renderSavedLibraryList();
       refreshStudentFilterOptions();
-      showToast(`已成功儲存「[${articleObj.level}] ${articleObj.title}」至題庫！`);
+      showToast(isNew
+        ? `已成功發布新文章「[${articleObj.level}] ${articleObj.title}」並同步至測驗區！`
+        : `已更新文章「[${articleObj.level}] ${articleObj.title}」！`
+      );
       return true;
     }
 
     // ==========================================
-    // 智慧選項解析器 + 自動答案推斷與繁中解析引擎
+    // 選項解析與自動判題解析
     // ==========================================
     function parseBulkOptionsAndAnalyze(rawText, passage, quizType) {
       const normalized = rawText
@@ -1334,7 +2294,6 @@
       blocks.forEach((blk, idx) => {
         const qNum = blk.number || (idx + 1);
         const fullStr = blk.text;
-
         const optMatch = fullStr.match(/^(.*?)\s*(?:\(A\)|A\.)\s*(.*?)\s*(?:\(B\)|B\.)\s*(.*?)\s*(?:\(C\)|C\.)\s*(.*?)\s*(?:\(D\)|D\.)\s*(.*)$/i);
 
         if (optMatch) {
@@ -1345,7 +2304,6 @@
             optMatch[4].trim(),
             optMatch[5].trim()
           ];
-
           const stem = stemRaw || (quizType === "cloze" ? `第 ${qNum} 格` : `第 ${qNum} 題`);
           const analysis = autoInferAnswerAndExplanation(qNum, stem, options, passage, quizType);
 
@@ -1536,7 +2494,7 @@
     }
 
     // ==========================================
-    // 老師編輯器「即時全真預覽」視窗邏輯（完全保留斷行）
+    // 即時全真預覽
     // ==========================================
     function openLivePreviewModal() {
       const articleObj = buildArticleObjectFromEditor();
@@ -1565,7 +2523,7 @@
       const letters = ["A", "B", "C", "D"];
 
       if (art.type === "cloze") {
-        let passageHtml = formatPassageWithExactLineBreaks(art.passage);
+        let passageHtml = formatPassageWithExactLineBreaks(art.passage, false);
         passageHtml = passageHtml.replace(/\[(\d+)\]|\((\d+)\)|___(\d+)___/g, (m, g1, g2, g3) => {
           const num = parseInt(g1 || g2 || g3, 10);
           const qIdx = art.questions.findIndex(q => q.number === num);
@@ -1627,7 +2585,7 @@
         body.innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full overflow-hidden">
             <div class="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-5 border border-teal-100 overflow-y-auto custom-scroll font-serif text-base leading-relaxed text-slate-800">
-              ${formatPassageWithExactLineBreaks(art.passage)}
+              ${formatPassageWithExactLineBreaks(art.passage, false)}
             </div>
             <div class="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-5 border border-teal-100 overflow-y-auto custom-scroll space-y-4">
               ${art.questions.map((q, qIdx) => {
@@ -1673,7 +2631,7 @@
     }
 
     // ==========================================
-    // 學生作答畫面渲染與互動邏輯
+    // 學生作答畫面渲染
     // ==========================================
     function renderStudentView() {
       const art = getCurrentStudentArticle();
@@ -1741,26 +2699,34 @@
       const bodyEl = document.getElementById("clozePassageBody");
       const quickNavEl = document.getElementById("clozeQuickNav");
 
-      // 完全依照老師貼上的斷行呈現
-      let html = formatPassageWithExactLineBreaks(art.passage);
-      html = html.replace(/\[(\d+)\]|\((\d+)\)|___(\d+)___/g, (match, g1, g2, g3) => {
+      const blankTokens = [];
+      const tokenizedPassage = art.passage.replace(/\[(\d+)\]|\((\d+)\)|___(\d+)___/g, (match, g1, g2, g3) => {
         const num = parseInt(g1 || g2 || g3, 10);
+        const token = `@@BLANK_${blankTokens.length}@@`;
+        blankTokens.push({ token, num });
+        return token;
+      });
+
+      let html = formatPassageWithExactLineBreaks(tokenizedPassage, true);
+
+      blankTokens.forEach(({ token, num }) => {
         const qIdx = art.questions.findIndex(q => q.number === num);
-        if (qIdx === -1) return `<span class="font-bold text-teal-700">[${num}]</span>`;
+        let replacement = `<span class="font-bold text-teal-700">[${num}]</span>`;
+        if (qIdx !== -1) {
+          const q = art.questions[qIdx];
+          const userChoice = appState.userAnswers[qIdx];
+          let btnClass = "cloze-blank-btn cloze-blank-unanswered";
+          let label = `(${num}) ______`;
 
-        const q = art.questions[qIdx];
-        const userChoice = appState.userAnswers[qIdx];
-        let btnClass = "cloze-blank-btn cloze-blank-unanswered";
-        let label = `(${num}) ______`;
-
-        if (userChoice !== undefined) {
-          const isCorrect = userChoice === q.correctIndex;
-          btnClass = isCorrect ? "cloze-blank-btn cloze-blank-correct" : "cloze-blank-btn cloze-blank-wrong";
-          const icon = isCorrect ? "✓" : "✗";
-          label = `(${num}) ${q.options[userChoice]} ${icon}`;
+          if (userChoice !== undefined) {
+            const isCorrect = userChoice === q.correctIndex;
+            btnClass = isCorrect ? "cloze-blank-btn cloze-blank-correct" : "cloze-blank-btn cloze-blank-wrong";
+            const icon = isCorrect ? "✓" : "✗";
+            label = `(${num}) ${escapeHTML(q.options[userChoice])} ${icon}`;
+          }
+          replacement = `<button type="button" onclick="openClozeModal(${qIdx})" class="${btnClass}" title="點擊作答第 ${num} 格">${label}</button>`;
         }
-
-        return `<button type="button" onclick="openClozeModal(${qIdx})" class="${btnClass}" title="點擊作答第 ${num} 格">${label}</button>`;
+        html = html.replace(token, replacement);
       });
 
       bodyEl.innerHTML = html;
@@ -1888,8 +2854,7 @@
     function renderReadingWorkspace(art) {
       const passageBody = document.getElementById("readingPassageBody");
       passageBody.style.fontSize = `${appState.readingFontSize}rem`;
-      // 完全依照老師貼上的文字斷行呈現
-      passageBody.innerHTML = formatPassageWithExactLineBreaks(art.passage);
+      passageBody.innerHTML = formatPassageWithExactLineBreaks(art.passage, true);
 
       renderCurrentReadingQuestion(art);
     }
@@ -2002,7 +2967,7 @@
     }
 
     // ==========================================
-    // 老師微調自動生成的答案與解析抽屜
+    // 答案與解析微調抽屜
     // ==========================================
     function openAnswerReviewDrawer() {
       const articleObj = buildArticleObjectFromEditor();
@@ -2053,7 +3018,7 @@
     }
 
     // ==========================================
-    // 設定主頁網址 & 匯出完整分類題庫獨立網頁 (.html)
+    // 設定主頁網址 & 匯出 Word 考卷
     // ==========================================
     function openHomeSettingModal() {
       document.getElementById("homeUrlInput").value = appState.homeUrl || "index.html";
@@ -2072,35 +3037,196 @@
       showToast(`已更新「返回主頁」連結為：${val}`);
     }
 
-    function exportStandaloneHTML() {
-      const exportPayload = {
-        homeUrl: appState.homeUrl,
-        articles: appState.articles
-      };
+    function openWordExportModal() {
+      const currentArt = getCurrentStudentArticle();
+      document.getElementById("exportCurrentTitleHint").textContent = currentArt
+        ? `[${currentArt.level}] ${currentArt.title}`
+        : "目前無選取文章";
+      document.getElementById("exportAllCountHint").textContent = appState.articles.length;
+      document.getElementById("wordExportModal").classList.remove("hidden");
+    }
 
-      const docClone = document.documentElement.cloneNode(true);
-      const dataScript = docClone.querySelector("#embedded-quiz-data");
-      if (dataScript) {
-        dataScript.textContent = JSON.stringify(exportPayload, null, 2);
+    function closeWordExportModal() {
+      document.getElementById("wordExportModal").classList.add("hidden");
+    }
+
+    function executeWordExport() {
+      if (!document.getElementById("teacherView").classList.contains("hidden")) {
+        const titleVal = document.getElementById("editorTitleInput").value.trim();
+        const passageVal = document.getElementById("editorPassageInput").value.trim();
+        const optVal = document.getElementById("editorOptionsInput").value.trim();
+        if (titleVal && passageVal && optVal) {
+          saveCurrentArticleToLibrary();
+        }
       }
 
-      const flagScript = docClone.createElement("script");
-      flagScript.textContent = "window.__IS_STANDALONE_EXPORT__ = true;";
-      docClone.querySelector("head").appendChild(flagScript);
+      const scope = document.querySelector('input[name="wordExportScope"]:checked')?.value || "current";
+      const targetArticles = scope === "all"
+        ? appState.articles
+        : [getCurrentStudentArticle()].filter(Boolean);
 
-      const finalHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
-      const blob = new Blob([finalHtml], { type: "text/html;charset=utf-8" });
+      if (targetArticles.length === 0) {
+        showToast("目前沒有可匯出的考卷文章！", true);
+        return;
+      }
+
+      const letters = ["A", "B", "C", "D"];
+
+      const sectionsHtml = targetArticles.map((art, artIdx) => {
+        const pageBreakBefore = artIdx > 0 ? `style="page-break-before: always;"` : "";
+
+        const formattedPassageLines = art.passage.replace(/\r\n/g, "\n").split("\n").map(line => {
+          if (line.trim() === "") return `<p style="margin: 0 0 8pt 0;">&nbsp;</p>`;
+          let lineHtml = escapeHTML(line).replace(/^( +)/, m => "&nbsp;".repeat(m.length));
+          if (art.type === "cloze") {
+            lineHtml = lineHtml.replace(/\[(\d+)\]|\((\d+)\)|___(\d+)___/g, (m, g1, g2, g3) => {
+              const num = g1 || g2 || g3;
+              return `<strong>(${num}) ____________</strong>`;
+            });
+          }
+          return `<p style="margin: 0 0 5pt 0; line-height: 1.65;">${lineHtml}</p>`;
+        }).join("");
+
+        const questionsHtml = art.questions.map(q => {
+          const stemText = art.type === "cloze"
+            ? `<strong>${q.number}.</strong>`
+            : `<strong>${q.number}. ${escapeHTML(q.stem)}</strong>`;
+
+          const optionsRowHtml = `
+            <table style="width: 100%; border-collapse: collapse; margin: 3pt 0 9pt 14pt; font-size: 10.5pt;">
+              <tr>
+                <td style="width: 25%; padding: 2pt 4pt; vertical-align: top;">(${letters[0]}) ${escapeHTML(q.options[0])}</td>
+                <td style="width: 25%; padding: 2pt 4pt; vertical-align: top;">(${letters[1]}) ${escapeHTML(q.options[1])}</td>
+                <td style="width: 25%; padding: 2pt 4pt; vertical-align: top;">(${letters[2]}) ${escapeHTML(q.options[2])}</td>
+                <td style="width: 25%; padding: 2pt 4pt; vertical-align: top;">(${letters[3]}) ${escapeHTML(q.options[3])}</td>
+              </tr>
+            </table>
+          `;
+          return `<div style="margin-bottom: 4pt;">${stemText}${optionsRowHtml}</div>`;
+        }).join("");
+
+        const answerKeyCells = art.questions.map(q =>
+          `<td style="border: 1px solid #0d9488; padding: 4pt 8pt; text-align: center;"><strong>${q.number}.</strong> (${letters[q.correctIndex]})</td>`
+        ).join("");
+
+        const explanationsHtml = art.questions.map(q => `
+          <div style="margin-bottom: 8pt; padding: 6pt 10pt; background-color: #f0fdfa; border-left: 3pt solid #0d9488;">
+            <div style="font-weight: bold; color: #0f766e; margin-bottom: 2pt;">
+              第 ${q.number} 題｜正確答案：(${letters[q.correctIndex]}) ${escapeHTML(q.options[q.correctIndex])}
+            </div>
+            <div style="font-size: 10.5pt; color: #1e293b; line-height: 1.55;">
+              ${escapeHTML(q.explanation)}
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div ${pageBreakBefore}>
+            <div style="border-bottom: 2pt solid #0d9488; padding-bottom: 6pt; margin-bottom: 12pt;">
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="font-size: 14pt; font-weight: bold; color: #0f766e;">優華數位英文｜互動閱讀測驗試卷</td>
+                  <td style="text-align: right; font-size: 9.5pt; color: #64748b;">LINE：@hni0422f｜等級：${escapeHTML(art.level)}</td>
+                </tr>
+              </table>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 12pt; font-size: 10.5pt; background-color: #f8fafc; border: 1px solid #cbd5e1;">
+              <tr>
+                <td style="padding: 6pt 10pt; width: 40%;">班級／年級：_______________</td>
+                <td style="padding: 6pt 10pt; width: 35%;">姓名：_______________</td>
+                <td style="padding: 6pt 10pt; width: 25%;">得分：_________</td>
+              </tr>
+            </table>
+
+            <h2 style="font-size: 13pt; font-weight: bold; color: #0f172a; margin: 0 0 8pt 0;">
+              【${art.type === "cloze" ? "克漏字測驗" : "閱讀測驗"}】${escapeHTML(art.title)}
+            </h2>
+
+            <div style="padding: 10pt 12pt; border: 1px solid #99f6e4; background-color: #ffffff; font-family: 'Times New Roman', Georgia, serif; font-size: 11.5pt; margin-bottom: 14pt;">
+              ${formattedPassageLines}
+            </div>
+
+            <div style="font-family: 'Times New Roman', 'Microsoft JhengHei', sans-serif; font-size: 11pt;">
+              ${questionsHtml}
+            </div>
+
+            <div style="margin-top: 16pt; text-align: center; font-size: 9pt; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 6pt;">
+              © 優華數位英文版權所有｜本頁為學生作答試題頁（解答與解析請見下一頁）
+            </div>
+          </div>
+
+          <div style="page-break-before: always;">
+            <div style="border-bottom: 2pt solid #0d9488; padding-bottom: 6pt; margin-bottom: 12pt;">
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="font-size: 14pt; font-weight: bold; color: #0f766e;">優華數位英文｜解答與逐題解析頁</td>
+                  <td style="text-align: right; font-size: 9.5pt; color: #64748b;">LINE：@hni0422f｜等級：${escapeHTML(art.level)}</td>
+                </tr>
+              </table>
+            </div>
+
+            <h3 style="font-size: 12pt; font-weight: bold; color: #0f172a; margin: 0 0 8pt 0;">
+              篇名：${escapeHTML(art.title)} — 參考答案總覽
+            </h3>
+
+            <table style="border-collapse: collapse; margin-bottom: 14pt; font-size: 11pt;">
+              <tr>${answerKeyCells}</tr>
+            </table>
+
+            <h3 style="font-size: 12pt; font-weight: bold; color: #0f766e; margin: 0 0 8pt 0;">
+              逐題詳細解析
+            </h3>
+
+            ${explanationsHtml}
+
+            <div style="margin-top: 16pt; text-align: center; font-size: 9pt; color: #94a3b8; border-top: 1px dashed #cbd5e1; padding-top: 6pt;">
+              © 優華數位英文版權所有｜教師教學與學生訂正專用
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const wordHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office'
+              xmlns:w='urn:schemas-microsoft-com:office:word'
+              xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+          <meta charset="utf-8">
+          <title>優華數位英文考卷</title>
+          <style>
+            @page {
+              size: A4;
+              margin: 1.8cm 1.8cm 1.8cm 1.8cm;
+            }
+            body {
+              font-family: 'Microsoft JhengHei', 'PingFang TC', 'Times New Roman', serif;
+              color: #1e293b;
+            }
+          </style>
+        </head>
+        <body>
+          ${sectionsHtml}
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(["\ufeff" + wordHtml], { type: "application/msword;charset=utf-8" });
       const url = URL.createObjectURL(blob);
-
       const a = document.createElement("a");
+      const fileName = scope === "all"
+        ? `優華數位英文_閱讀測驗題庫合輯(${targetArticles.length}篇).doc`
+        : `優華數位英文_${(targetArticles[0].title || "閱讀測驗").replace(/[\\/:*?"<>|]/g, "_")}.doc`;
+
       a.href = url;
-      a.download = `優華數位英文_分類閱讀測驗題庫(${appState.articles.length}篇).html`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showToast(`已將全部 ${appState.articles.length} 篇分類文章匯出成獨立網頁 (.html)！`);
+      closeWordExportModal();
+      showToast(`已成功匯出 Word 考卷（含試題頁與解答解析頁）：${fileName}`);
     }
 
     // ==========================================
