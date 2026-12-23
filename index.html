@@ -18,19 +18,94 @@
       theme: {
         extend: {
           colors: {
-            // 將 teal 色階映射為青藍色系（Cyan-Blue）
+            // 統一全站為青藍色系（Cyan-Blue: #0891b2 / #0e7490 / #164e63）
             teal: {
-              50: '#f0f9ff',
-              100: '#e0f2fe',
-              200: '#bae6fd',
-              300: '#7dd3fc',
-              400: '#38bdf8',
-              500: '#0ea5e9',
-              600: '#0284c7',
-              700: '#0369a1',
-              800: '#075985',
-              900: '#0c4a6e'
+              50: '#ecfeff',
+              100: '#cffafe',
+              200: '#a5f3fc',
+              300: '#67e8f9',
+              400: '#22d3ee',
+              500: '#06b6d4',
+              600: '#0891b2',
+              700: '#0e7490',
+              800: '#155e75',
+              900: '#164e63'
             }
+          },
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #ecfeff;
+      color: #164e63;
+    }
+
+    /* 淡色斜向浮水印背景 */
+    .worksheet-watermark {
+      position: relative;
+      overflow: hidden;
+    }
+    .watermark-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      align-items: center;
+      justify-items: center;
+      opacity: 0.05;
+      user-select: none;
+    }
+    .watermark-text {
+      transform: rotate(-28deg);
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #0e7490;
+      letter-spacing: 0.16em;
+      white-space: nowrap;
+    }
+
+    /* 挖空按鈕動畫（無括號、乾淨底線） */
+    .blank-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .blank-btn:hover {
+      transform: translateY(-1px);
+      color: #0e7490;
+      background-color: #cffafe;
+    }
+
+    /* 管理者雙擊單字樣式 */
+    .editor-word {
+      display: inline-block;
+      padding: 1px 4px;
+      margin: 1px 1px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .editor-word:hover {
+      background-color: #cffafe;
+      color: #0e7490;
+    }
+    .editor-word.is-cloze {
+      background-color: #0891b2;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .editor-word.is-cloze:hover {
+      background-color: #0e7490;
+    }
           },
           fontFamily: {
             sans: ['Inter', '"Noto Sans TC"', 'sans-serif']
@@ -267,6 +342,9 @@
 
           <button type="button" onclick="exportToJPG()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition">
             匯出 JPG
+          </button>
+          <button type="button" onclick="exportToWord()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-800 text-white hover:bg-teal-900 shadow-sm transition">
+            匯出 Word
           </button>
           <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 shadow-sm transition">
             列印
@@ -971,10 +1049,17 @@
 
       articleData.paragraphs.forEach((para) => {
         const p = document.createElement('p');
-        const html = para.replace(/\{\{(\d+)\}\}/g, (_, numStr) => {
+        // 相容 {{1}} 與 @@BLANK_0@@ 標記，學生端一律不顯示標籤或括號
+        const normalizedPara = para.replace(/@@BLANK_(\d+)@@/g, (_, idxStr) => {
+          const idxNum = parseInt(idxStr, 10);
+          const mappedVocab = articleData.vocabs[idxNum];
+          return mappedVocab ? `{{${mappedVocab.id}}}` : `{{${idxNum + 1}}}`;
+        });
+
+        const html = normalizedPara.replace(/\{\{(\d+)\}\}/g, (_, numStr) => {
           const id = parseInt(numStr, 10);
           const vocab = articleData.vocabs.find((v) => v.id === id);
-          if (!vocab) return `[${id}]`;
+          if (!vocab) return `${id}. _________`;
 
           if (studyMode === 'read') {
             return `<button type="button" onclick="openVocabModal(${id})" class="inline-flex items-baseline font-bold text-teal-700 border-b-2 border-teal-500 hover:bg-teal-50 px-0.5 rounded-t transition cursor-pointer" title="點擊查看單字解析">${vocab.word}<sup class="text-[11px] font-black text-teal-600 ml-0.5">${id}</sup></button>`;
@@ -982,12 +1067,12 @@
             const state = clozeAnswers[id];
             if (state) {
               if (state.isCorrect) {
-                return `<button type="button" onclick="openVocabModal(${id})" class="blank-btn inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 border border-emerald-400 px-2.5 py-0.5 rounded-lg mx-0.5 text-[15px]"><span>${vocab.word}</span><span class="text-xs">✓</span></button>`;
+                return `<button type="button" onclick="openVocabModal(${id})" class="blank-btn inline-flex items-baseline gap-1 font-bold text-teal-800 bg-teal-50 border-b-2 border-teal-600 px-1.5 py-0.5 mx-0.5 text-[16px]"><span class="text-xs font-black text-teal-600">${id}.</span><span>${vocab.word}</span><span class="text-xs text-teal-700">✓</span></button>`;
               } else {
-                return `<button type="button" onclick="openVocabModal(${id})" class="blank-btn inline-flex items-center gap-1 font-bold text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-0.5 rounded-lg mx-0.5 text-[15px]"><span>${vocab.word}</span><span class="text-xs">!</span></button>`;
+                return `<button type="button" onclick="openVocabModal(${id})" class="blank-btn inline-flex items-baseline gap-1 font-bold text-rose-700 bg-rose-50 border-b-2 border-rose-400 px-1.5 py-0.5 mx-0.5 text-[16px]"><span class="text-xs font-black text-rose-600">${id}.</span><span>${vocab.word}</span><span class="text-xs">!</span></button>`;
               }
             }
-            return `<button type="button" onclick="openVocabModal(${id})" class="blank-btn inline-flex items-center justify-center min-w-[54px] font-bold text-teal-700 bg-teal-50 border-2 border-dashed border-teal-500 px-2 py-0.5 rounded-lg mx-0.5 text-[15px]">[ ${id} ]</button>`;
+            return `<button type="button" onclick="openVocabModal(${id})" class="blank-btn inline-flex items-baseline font-bold text-teal-700 px-1 py-0.5 mx-0.5 text-[16px] tracking-wide">${id}. _________ </button>`;
           }
         });
         p.innerHTML = html;
@@ -1030,7 +1115,7 @@
             let cls = 'bg-white border-slate-200 text-slate-700 hover:border-teal-500 hover:bg-teal-50';
             if (isAnswered) {
               if (opt.key === q.answer) {
-                cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+                cls = 'bg-teal-50 border-teal-600 text-teal-900 font-bold';
               } else if (opt.key === userAns && !isCorrect) {
                 cls = 'bg-rose-50 border-rose-400 text-rose-800';
               } else {
@@ -1048,7 +1133,7 @@
 
         const feedbackHtml = isAnswered
           ? `
-            <div class="no-print mt-3 p-3.5 rounded-xl text-sm ${isCorrect ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'}">
+            <div class="no-print mt-3 p-3.5 rounded-xl text-sm ${isCorrect ? 'bg-teal-50 text-teal-900 border border-teal-200' : 'bg-rose-50 text-rose-900 border border-rose-200'}">
               <div class="font-bold mb-1">${isCorrect ? '答對了！' : `答錯了，正確答案是 (${q.answer})`}</div>
               <div class="text-xs sm:text-sm leading-relaxed opacity-90">${q.explanation || ''}</div>
             </div>
@@ -1116,7 +1201,7 @@
             let cls = 'bg-slate-50 border-slate-200 text-slate-800 hover:border-teal-500 hover:bg-teal-50';
             if (state) {
               if (opt.key === vocab.answerKey) {
-                cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+                cls = 'bg-teal-50 border-teal-600 text-teal-900 font-bold';
               } else if (opt.key === state.selectedKey && !state.isCorrect) {
                 cls = 'bg-rose-50 border-rose-400 text-rose-800';
               } else {
@@ -1134,7 +1219,7 @@
 
         const resultHtml = state
           ? `
-            <div class="p-4 rounded-2xl text-sm ${state.isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
+            <div class="p-4 rounded-2xl text-sm ${state.isCorrect ? 'bg-teal-50 border border-teal-200 text-teal-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
               <div class="font-bold mb-1">
                 ${state.isCorrect ? `答對了！答案是 (${vocab.answerKey}) ${vocab.word}` : `答錯了，正確答案為 (${vocab.answerKey}) ${vocab.word}`}
               </div>
@@ -1221,7 +1306,7 @@
           <td class="px-6 py-3.5 font-semibold text-slate-800">${r.email}</td>
           <td class="px-6 py-3.5 text-slate-600">${r.title}</td>
           <td class="px-6 py-3.5 text-center"><span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-bold text-xs">${r.clozeScore}</span></td>
-          <td class="px-6 py-3.5 text-center"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">${r.quizScore}</span></td>
+          <td class="px-6 py-3.5 text-center"><span class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-900 font-bold text-xs">${r.quizScore}</span></td>
           <td class="px-6 py-3.5 text-right text-slate-500 text-xs">${r.timestamp}</td>
         `;
         tbody.appendChild(tr);
@@ -1550,6 +1635,90 @@
         }
         if (wasHidden) switchWorkspace('admin');
       }
+    }
+
+    // =========================================================================
+    // 7. 匯出 Word (.doc) — 純文字無格子、14pt Arial、行距 1.25、無班級姓名欄
+    // =========================================================================
+    function exportToWord() {
+      const escapeHtml = (str) =>
+        String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+      const paragraphsHtml = (articleData.paragraphs || [])
+        .map((para) => {
+          const normalized = para.replace(/@@BLANK_(\d+)@@/g, (_, idxStr) => {
+            const idxNum = parseInt(idxStr, 10);
+            const mappedVocab = articleData.vocabs[idxNum];
+            return mappedVocab ? `{{${mappedVocab.id}}}` : `{{${idxNum + 1}}}`;
+          });
+          const withBlanks = normalized.replace(/\{\{(\d+)\}\}/g, (_, numStr) => {
+            return `${numStr}. _________`;
+          });
+          return `<p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;margin:0 0 12pt 0;border:none;">${escapeHtml(withBlanks)}</p>`;
+        })
+        .join('\n');
+
+      const vocabHtml = (articleData.vocabs || [])
+        .map(
+          (v) =>
+            `<p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;margin:0 0 6pt 0;border:none;">${v.id}. ${escapeHtml(v.word)} ${escapeHtml(v.pos || '')} ${escapeHtml(v.zh || '')}</p>`
+        )
+        .join('\n');
+
+      const quizHtml = (articleData.questions || [])
+        .map((q, idx) => {
+          const opts = (q.options || [])
+            .map((o) => `(${escapeHtml(o.key)}) ${escapeHtml(o.text)}`)
+            .join('    ');
+          return `
+            <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;margin:10pt 0 4pt 0;border:none;">${idx + 1}. ${escapeHtml(q.question)}</p>
+            <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;margin:0 0 10pt 0;border:none;">${opts}</p>
+          `;
+        })
+        .join('\n');
+
+      const docContent = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8" />
+          <style>
+            body, p, div, span, h1, h2, h3 {
+              font-family: Arial, sans-serif !important;
+              font-size: 14pt !important;
+              line-height: 1.25 !important;
+              border: none !important;
+              outline: none !important;
+              background: transparent !important;
+              color: #164e63 !important;
+            }
+          </style>
+        </head>
+        <body>
+          <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;color:#0e7490;margin:0 0 8pt 0;">優華數位英文｜英文閱讀訓練</p>
+          <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;font-weight:bold;margin:0 0 4pt 0;">${escapeHtml(articleData.titleEn)}</p>
+          <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;margin:0 0 14pt 0;">${escapeHtml(articleData.titleZh)}</p>
+          ${paragraphsHtml}
+          <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;font-weight:bold;color:#0e7490;margin:14pt 0 6pt 0;">單字小幫手</p>
+          ${vocabHtml}
+          <p style="font-family:Arial,sans-serif;font-size:14pt;line-height:1.25;font-weight:bold;color:#0e7490;margin:14pt 0 6pt 0;">讀完新聞想一想</p>
+          ${quizHtml}
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', docContent], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `優華數位英文_${(articleData.date || '閱讀訓練').replace(/\s+/g, '_')}.doc`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('已匯出純文字 Word 檔（14pt Arial、行距 1.25）');
     }
 
     // Toast 通知
